@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="es-AR" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#120d1d">
+  <script>
+    try {
+      if (localStorage.getItem("theme") === "light") {
+        document.documentElement.dataset.theme = "light";
+        document.querySelector('meta[name="theme-color"]').content = "#ffffff";
+      }
+    } catch {}
+  </script>
+  <meta name="description" content="Portafolio de Daniel Fendyk. Diseño y cálculo mecánico, automatización industrial, PLC y eficiencia energética.">
+  <title>Daniel Fendyk — Portafolio de ingeniería</title>
+  <link rel="icon" href="media/favicon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css?v=20261207-40">
+  <link rel="stylesheet" href="indigo.css?v=20261207-41">
+  <link rel="stylesheet" href="scroll-scenes.css?v=20261207-41">
+  <link rel="stylesheet" href="pocket-watch.css?v=20261207-40">
+  <script type="module" src="app.js?v=20261207-40"></script>
+</head>
+<body>
+  <div class="boot-screen" aria-hidden="true"><span>Daniel Fendyk</span></div>
+  <div class="cursor-ring" aria-hidden="true"></div>
+  <a href="#contenido" class="skip">Ir al contenido</a>
+  <header class="masthead">
+    <div class="wrap nav-inner">
+      <a class="brand" href="./#inicio" aria-label="Daniel Fendyk, inicio"><span class="monogram">DF</span><span>Daniel Fendyk</span></a>
+      <nav class="primary-nav" id="primary-nav" aria-label="Principal">
+        <a href="./#proyectos">Proyectos</a>
+        <a href="./#perfil">Sobre mí</a>
+        <a href="./#herramientas">Herramientas</a>
+        <a class="nav-contact" href="./#contacto">Contacto</a>
+      </nav>
+      <div class="nav-controls">
+        <time class="pocket-nav-time" aria-label="Hora local" hidden></time>
+        <button class="theme-toggle" type="button" aria-pressed="true" aria-label="Activar modo claro"><span aria-hidden="true">◐</span></button>
+        <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="primary-nav" aria-label="Abrir menú"><span></span><span></span></button>
+        <div class="pocket-nav-frame" aria-hidden="true"></div>
+      </div>
+    </div>
+    <svg class="read-progress" aria-hidden="true" focusable="false">
+      <defs><path id="read-progress-track" pathLength="100"></path></defs>
+      <use class="read-progress-base" href="#read-progress-track"></use>
+      <use class="read-progress-fill" href="#read-progress-track"></use>
+    </svg>
+  </header>
+
+  <main id="contenido">
+    <div id="home-view">
+      <section id="inicio" class="pocket-story" data-state="3" aria-labelledby="home-title">
+        <span id="reloj-de-bolsillo" class="pocket-anchor" aria-hidden="true"></span>
+        <div class="pocket-stage">
+          <div class="pocket-lighting" aria-hidden="true">
+            <div class="pocket-grid"></div>
+            <div class="pocket-rings"></div>
+          </div>
+          <div class="pocket-identity">
+            <h1 id="home-title">PORTAFOLIO</h1>
+            <p class="pocket-name">Daniel Fendyk</p>
+            <p>Estudiante avanzado de Ingeniería Electromecánica</p>
+            <p class="pocket-typing">
+              <span class="sr-only">Diseño y cálculo mecánico · Automatización industrial y PLC · Eficiencia energética</span>
+              <span aria-hidden="true"><span id="typing-role">Diseño y cálculo mecánico</span><span class="pocket-caret"></span></span>
+            </p>
+          </div>
+          <div class="pocket-controls">
+            <p class="pocket-phase technical" aria-live="polite"></p>
+            <p class="pocket-tagline">Porque el tiempo lo vale.</p>
+            <button class="pocket-toggle chapter-ficha" type="button">Ver el mecanismo</button>
+            <button class="pocket-forward" type="button"><span>Bajá para armarlo</span><span aria-hidden="true">↓</span></button>
+            <button class="pocket-play" type="button">
+              <span class="pocket-play-icon" aria-hidden="true"></span><span>Ver armado</span>
+            </button>
+            <a class="pocket-invitation text-cta" href="#proyectos">Te invito a ver mis proyectos <span aria-hidden="true">↘</span></a>
+          </div>
+          <div class="pocket-frame">
+            <div class="pocket-visual">
+              <div class="pocket-poster" data-view="face">
+                <img loading="eager" src="media/bolsillo-esfera.webp?v=20261207-32" alt="Frente del reloj de bolsillo ensamblado">
+                <img loading="lazy" src="media/bolsillo-explosion.webp?v=20261207-30" alt="Vista de despiece del reloj de bolsillo">
+                <img loading="lazy" src="media/bolsillo-mecanismo.webp?v=20261207-30" alt="Mecanismo interno del reloj de bolsillo">
+                <div class="pocket-poster-dial">
+                  <img loading="lazy" src="media/bolsillo-dial.webp?v=20261207-32" alt="Esfera del reloj con agujas animadas">
+                  <span class="pocket-hand pocket-hour" aria-hidden="true"></span>
+                  <span class="pocket-hand pocket-minute" aria-hidden="true"></span>
+                  <span class="pocket-hand pocket-second" aria-hidden="true"></span>
+                </div>
+              </div>
+              <canvas hidden role="img" aria-label="Modelo 3D del reloj de bolsillo. Las piezas se ensamblan al bajar"></canvas>
+            </div>
+          </div>
+          <div class="pocket-time" hidden><span>Hora local</span><time></time></div>
+        </div>
+      </section>
+
+      <div id="recorrido" aria-hidden="true"></div>
+      <section class="journey-section" id="proyectos" aria-labelledby="journey-title">
+        <div class="wrap journey-wrap">
+          <div class="section-head journey-head">
+            <h2 id="journey-title" tabindex="-1">Proyectos</h2>
+            <label class="chapter-picker" hidden>
+              <span class="sr-only">Ir a un proyecto</span>
+              <select id="chapter-picker"><option value="">Ir a un proyecto</option></select>
+            </label>
+          </div>
+          <noscript><p>Activá JavaScript para ver las explicaciones y abrir las fichas.</p></noscript>
+          <div class="chapters"></div>
+          <h3 class="journey-upcoming" id="proximos-proyectos">Próximos proyectos en espera</h3>
+        </div>
+      </section>
+
+      <section class="about-section" id="perfil" aria-labelledby="about-title">
+        <div class="wrap about-split">
+          <figure class="about-photo"><img src="media/daniel-fendyk-retrato.png" loading="lazy" width="363" height="342" alt="Daniel Fendyk con camisa blanca al aire libre"></figure>
+          <div class="about-content">
+            <p class="technical eyebrow">San Rafael, Mendoza</p>
+            <h2 id="about-title">Sobre mí</h2>
+            <p>Soy técnico electromecánico y estudiante avanzado de Ingeniería Electromecánica en la UTN Facultad Regional San Rafael. Me interesa que un cálculo sirva para tomar una decisión, y que el modelo o el plano ayuden a explicarla.</p>
+            <p>En mis prácticas profesionales supervisadas en Jet Oil Technology trabajé con planos y verificaciones de cálculo para equipos industriales. En la facultad apliqué ese enfoque al diseño mecánico, a redes eléctricas y a la automatización con PLC.</p>
+            <p>Disfruto recorrer el proceso completo, desde dimensionar una pieza hasta modelar el ensamble y probar su comportamiento. También desarrollo herramientas digitales cuando facilitan una tarea de ingeniería o de gestión.</p>
+            <div class="profile-actions">
+              <a class="action outline" href="https://www.linkedin.com/in/daniel-fendyk-3b7bbb293/">LinkedIn</a>
+              <a class="action outline" href="https://github.com/danifendyk">GitHub</a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="skills-section" id="herramientas" aria-labelledby="skills-title">
+        <div class="wrap">
+          <div class="section-head"><h2 id="skills-title">Herramientas</h2></div>
+          <div class="skill-grid" id="skill-grid"></div>
+          <section class="standards" id="normativa" aria-labelledby="standards-title">
+            <div class="section-head"><h2 id="standards-title">Normativa y estándares</h2></div>
+            <div class="skill-grid" id="standards-grid"></div>
+          </section>
+        </div>
+      </section>
+
+      <section class="process-section" id="proceso" aria-labelledby="process-title">
+        <div class="wrap">
+          <div class="section-head"><h2 id="process-title">Cómo trabajo</h2></div>
+          <ol class="process-line">
+            <li><span class="process-icon" aria-hidden="true">⌖</span><h3>Entender el problema</h3><p>Reúno datos, restricciones y criterios de diseño.</p></li>
+            <li><span class="process-icon" aria-hidden="true">∿</span><h3>Dimensionar</h3><p>Planteo alternativas y preparo los cálculos de base.</p></li>
+            <li><span class="process-icon" aria-hidden="true">◇</span><h3>Modelar</h3><p>Construyo el CAD, el esquema o el prototipo digital.</p></li>
+            <li><span class="process-icon" aria-hidden="true">✓</span><h3>Verificar</h3><p>Simulo, comparo resultados y ajusto el diseño.</p></li>
+            <li><span class="process-icon" aria-hidden="true">≡</span><h3>Documentar</h3><p>Preparo planos, memorias y material para explicar el resultado.</p></li>
+          </ol>
+        </div>
+      </section>
+
+      <section class="collab-section" id="colaboraciones" aria-labelledby="collab-title">
+        <div class="wrap">
+          <div class="section-head"><h2 id="collab-title">Experiencia y colaboraciones</h2></div>
+          <div class="collab-grid">
+            <div class="collab-tile"><strong>UTN San Rafael</strong><span>Formación y proyectos académicos</span></div>
+            <div class="collab-tile"><strong>Jet Oil Technology</strong><span>Prácticas de diseño mecánico</span></div>
+            <div class="collab-tile"><strong>Hacienda del Oeste</strong><span>Estudio fotovoltaico</span></div>
+            <div class="collab-tile"><strong>FENDYK ARQUITECTURA</strong></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="contact-section" id="contacto" aria-labelledby="contact-title">
+        <div class="wrap contact-split">
+          <div>
+            <h2 id="contact-title">¿Tenés un proyecto en mente?</h2>
+            <p>Hablemos sobre cómo puedo ayudarte.</p>
+          </div>
+          <div class="contact-links">
+            <a href="mailto:danifendyk@gmail.com">danifendyk@gmail.com</a>
+            <a href="https://www.linkedin.com/in/daniel-fendyk-3b7bbb293/">Contactame por LinkedIn</a>
+          </div>
+        </div>
+      </section>
+    </div>
+    <article id="case-view" class="case-view" hidden></article>
+  </main>
+  <div class="pocket-flight" aria-hidden="true" hidden></div>
+
+  <footer class="site-footer">
+    <div class="wrap footer-line">
+      <a href="./#inicio">Daniel Fendyk</a>
+      <div><a href="https://www.linkedin.com/in/daniel-fendyk-3b7bbb293/">LinkedIn</a><a href="https://github.com/danifendyk">GitHub</a></div>
+      <small>© <span id="copyright-year">2026</span> Daniel Fendyk</small>
+    </div>
+  </footer>
+</body>
+</html>

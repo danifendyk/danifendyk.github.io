@@ -1,0 +1,282 @@
+.pocket-story {
+  position: relative;
+  background: var(--paper);
+}
+.pocket-story[data-interactive] { min-height: 302svh; }
+.pocket-anchor { position: absolute; inset: 0 auto auto 0; }
+.pocket-stage {
+  position: sticky;
+  top: var(--pocket-header);
+  height: calc(100svh - var(--pocket-header));
+  isolation: isolate;
+  --edge: clamp(1.4rem, 4vw, 4.5rem);
+  --light-x: 59%;
+  --light-y: 46%;
+  --scene-alpha: 1;
+  background-color: var(--paper);
+}
+.pocket-lighting {
+  position: absolute;
+  inset: 0;
+  overflow: clip;
+  pointer-events: none;
+  opacity: var(--scene-alpha);
+  background:
+    radial-gradient(ellipse at var(--light-x) var(--light-y), color-mix(in srgb, var(--accent) 23%, transparent), transparent 49%),
+    radial-gradient(ellipse at 74% 64%, color-mix(in srgb, #5589db 13%, transparent), transparent 49%);
+}
+.pocket-lighting::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 46% 63% at var(--light-x) var(--light-y),
+    color-mix(in srgb, #97caff 33%, transparent), transparent 70%);
+  opacity: var(--highlight, .15);
+}
+.pocket-grid {
+  position: absolute;
+  inset: -4rem;
+  background-image:
+    linear-gradient(to right, var(--rule) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--rule) 1px, transparent 1px);
+  background-size: 3.5rem 3.5rem;
+  mask-image: radial-gradient(ellipse 45% 51% at 60% 47%, #000 8%, transparent 96%);
+  transform: translate(var(--grid-x, 0), var(--grid-y, 0)) rotate(var(--grid-tilt, -3deg));
+  opacity: .56;
+}
+.pocket-rings {
+  position: absolute;
+  width: min(86vw, 90svh);
+  aspect-ratio: 1;
+  left: 55%;
+  top: 51%;
+  transform: translate(-50%, -50%) rotate(var(--light-angle, -50deg)) scale(var(--ring-scale, .88));
+  background:
+    conic-gradient(from -34deg, transparent 0%, color-mix(in srgb, #87bcff 75%, transparent) 14%, transparent 28%),
+    color-mix(in srgb, var(--accent) 24%, transparent);
+  mask-image: radial-gradient(circle closest-side, transparent 54%, #000 54.2% 54.6%, transparent 54.8% 72%,
+    #000 72.2% 72.6%, transparent 72.8% 90%, #000 90.2% 90.55%, transparent 90.8%);
+  opacity: var(--ring-opacity, .30);
+}
+.pocket-frame {
+  position: absolute;
+  inset: clamp(.9rem, 3vh, 2.1rem) 9% clamp(1.2rem, 3vh, 2.1rem) 19%;
+}
+.pocket-visual { position: relative; width: 100%; height: 100%; }
+.pocket-frame .pocket-visual {
+  mask-image: linear-gradient(rgb(0 0 0 / var(--viewport-edge, 1)), #000 13% 87%, rgb(0 0 0 / var(--viewport-edge, 1)));
+}
+.pocket-visual canvas, .pocket-poster, .pocket-poster > img, .pocket-poster-dial img {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+}
+.pocket-poster img { object-fit: contain; }
+.pocket-poster > img, .pocket-poster-dial { display: none; }
+.pocket-poster[data-view="face"] > img:nth-child(1),
+.pocket-poster[data-view="peel"] > img:nth-child(1),
+.pocket-poster[data-view="parts"] > img:nth-child(2),
+.pocket-poster[data-view="movement"] > img:nth-child(3) { display: block; }
+.pocket-poster[data-view="peel"] > img:first-child { opacity: calc(1 - var(--peel)); }
+.pocket-poster { container-type: size; }
+.pocket-poster-dial {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: min(100cqw, 100cqh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%) scale(var(--dial-size, 1));
+}
+.pocket-poster:is([data-view="peel"], [data-view="dial"]) .pocket-poster-dial { display: block; }
+.pocket-poster[data-view="peel"] .pocket-poster-dial { opacity: var(--peel); }
+.pocket-hand {
+  position: absolute;
+  left: 50%;
+  bottom: 50%;
+  width: 2.4%;
+  height: 25.5%;
+  border-radius: 80% 80% 20% 20%;
+  background: linear-gradient(90deg, #adbed6, #f5f6fa);
+  box-shadow: 0 0 1px #162b43;
+  transform: translateX(-50%) rotate(var(--hand-angle));
+  transform-origin: bottom center;
+}
+.pocket-hour { --hand-angle: var(--hours); height: 20%; width: 4.3%; }
+.pocket-minute { --hand-angle: var(--minutes); }
+.pocket-second {
+  --hand-angle: var(--seconds);
+  left: 54.2%;
+  bottom: 21.1%;
+  height: 5.1%;
+  width: 1.05%;
+  background: #e2bd7f;
+}
+.pocket-visual:has(canvas:not([hidden])) .pocket-poster { display: none; }
+.pocket-identity, .pocket-controls {
+  position: absolute; z-index: 1; inset-inline-start: var(--edge);
+  opacity: var(--copy-alpha, 1);
+}
+.pocket-identity {
+  inset-block-start: clamp(2rem, 11vh, 7rem);
+  max-inline-size: min(36rem, 47vw);
+}
+.pocket-identity h1 {
+  margin: 0;
+  font: 800 clamp(2.65rem, 5.25vw, 6.2rem)/.98 var(--display);
+  letter-spacing: -.045em;
+}
+.pocket-identity p {
+  margin: .5rem 0 0; color: var(--muted);
+  font: 500 clamp(.85rem, 1.22vw, 1.05rem)/1.3 var(--body);
+}
+.pocket-identity .pocket-name {
+  margin-top: clamp(.38rem, 1vw, .85rem);
+  color: var(--ink);
+  font: 650 clamp(1.55rem, 2.9vw, 3.4rem)/1.05 var(--display);
+  letter-spacing: -.045em;
+}
+.pocket-identity .pocket-typing {
+  min-block-size: 1.45em;
+  color: var(--link);
+  font: 500 clamp(.76rem, 1.1vw, .96rem)/1.45 var(--mono);
+}
+.pocket-caret {
+  display: inline-block;
+  width: 1px;
+  height: .92em;
+  margin-inline-start: .22em;
+  vertical-align: -.12em;
+  background: currentColor;
+  animation: pocket-caret 1s steps(1) infinite;
+}
+@keyframes pocket-caret { 50% { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .pocket-caret { display: none; }
+}
+.pocket-controls { inset-block-end: clamp(2.8rem, 12vh, 7rem); }
+.pocket-phase { min-height: 1.25rem; margin: 0 0 .4rem; color: var(--link); }
+.pocket-phase:empty { display: none; }
+.pocket-tagline {
+  display: none;
+  margin: 0 0 .65rem;
+  color: var(--ink);
+  font: 700 clamp(1.4rem, 3vw, 2.7rem)/1.12 var(--display);
+  letter-spacing: -.025em;
+}
+.pocket-story[data-state="3"] .pocket-tagline {
+  display: block;
+  animation: pocket-tagline-in 520ms ease-out both;
+}
+@keyframes pocket-tagline-in {
+  from { opacity: 0; transform: translateY(.45rem); }
+  to { opacity: 1; transform: translateY(0); }
+}
+.pocket-forward {
+  display: inline-flex; align-items: center; gap: .68rem;
+  border: 1px solid var(--rule); border-radius: 3rem;
+  padding: .4rem .48rem .4rem 1rem;
+  background: var(--surface); color: var(--ink); cursor: pointer; font-weight: 700;
+  vertical-align: middle;
+}
+.pocket-forward:hover { border-color: var(--accent); }
+.pocket-forward > span:last-child {
+  width: 2.1rem; aspect-ratio: 1; display: grid; place-items: center;
+  border-radius: 50%; background: var(--tint); color: var(--link);
+  animation: pocket-down 1.8s ease-in-out infinite;
+}
+@keyframes pocket-down { 50% { transform: translateY(3px); } }
+.pocket-play {
+  display: inline-flex;
+  align-items: center;
+  gap: .45rem;
+  vertical-align: middle;
+  min-height: 2.75rem;
+  padding: .25rem .68rem;
+  border: 0;
+  border-radius: 2rem;
+  background: transparent;
+  color: var(--muted);
+  font: 650 .86rem/1.2 var(--body);
+  cursor: pointer;
+}
+.pocket-play:hover, .pocket-play:focus-visible, .pocket-play[data-playing] { color: var(--link); }
+.pocket-play-icon {
+  width: .7rem;
+  height: .72rem;
+  background: currentColor;
+  clip-path: polygon(12% 0, 95% 50%, 12% 100%);
+}
+.pocket-play[data-playing] .pocket-play-icon {
+  clip-path: none;
+  background: linear-gradient(to right, currentColor 34%, transparent 34% 66%, currentColor 66%);
+}
+.pocket-story[data-state="3"] :is(.pocket-forward,.pocket-play) { display: none; }
+.pocket-invitation {
+  display: none; gap: .7rem; padding: .55rem 1rem;
+  border-radius: .55rem; background: var(--action); color: white;
+}
+.pocket-invitation::after { content: none; }
+.pocket-invitation:hover { background: var(--action-hover); }
+.pocket-story[data-state="3"] .pocket-invitation { display: inline-flex; }
+.pocket-toggle { display: none; }
+.pocket-time {
+  position: absolute; z-index: 1;
+  inset-inline-end: var(--edge); inset-block-end: clamp(2.8rem, 12vh, 7rem);
+  display: grid; text-align: end; gap: .25rem;
+  color: var(--muted); font: 500 .75rem/1.3 var(--mono); pointer-events: none;
+}
+.pocket-time time, .pocket-nav-time {
+  display: block; font-variant-numeric: tabular-nums; color: var(--link);
+}
+.pocket-time time { font-size: clamp(1.5rem, 3.3vw, 3.4rem); letter-spacing: -.055em; }
+.pocket-flight { position: fixed; inset: 0; z-index: 4; overflow: clip; pointer-events: none; }
+.pocket-flight .pocket-visual { transform-origin: center; }
+.nav-inner { --nav-watch-size: clamp(5.05rem, 8vw, 6rem); }
+.nav-inner .nav-controls { align-items: center; }
+.pocket-nav-time, .pocket-nav-frame { display: none; }
+.pocket-nav-time:not([hidden]) { display: block; }
+@media (min-width: 360px) {
+  .nav-inner .nav-controls {
+    position: relative;
+    padding-inline-end: calc(var(--nav-watch-size) + .45rem);
+  }
+  .nav-inner .pocket-nav-frame {
+    display: block;
+    position: absolute;
+    inset-block-start: 0;
+    inset-inline-end: 0;
+    width: var(--nav-watch-size);
+    height: var(--nav-watch-size);
+    filter: drop-shadow(0 4px 7px #11152745);
+    pointer-events: none;
+  }
+}
+@media (max-width: 760px) {
+  .nav-inner { --nav-watch-size: 4.125rem; }
+  .pocket-story[data-interactive] { min-height: 272svh; }
+  .pocket-stage { --edge: 1rem; }
+  .pocket-rings { left: 50%; }
+  .pocket-frame { inset: max(clamp(11.15rem, 28vw, 13rem), 23%) .25rem 6.8rem; }
+  .pocket-identity { inset-block-start: 1.2rem; max-inline-size: min(36rem, calc(100% - 2 * var(--edge))); }
+  .pocket-identity h1 { font-size: clamp(2.4rem, 10.7vw, 4.2rem); }
+  .pocket-identity .pocket-name { font-size: clamp(1.42rem, 6.2vw, 2.45rem); }
+  .pocket-identity p { margin-top: .3rem; }
+  .pocket-controls { inset-block-end: 1.45rem; }
+  .pocket-time { inset-block: auto 5rem; }
+  .pocket-time time { font-size: 1.125rem; letter-spacing: -.07em; }
+  .pocket-nav-time {
+    display: block; align-self: center; margin-inline-end: .15rem;
+    font: 600 .8rem/1.3 var(--mono);
+  }
+}
+@media (max-width: 370px) {
+  .pocket-frame { inset-block-start: max(11.8rem, 24%); }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .pocket-frame { inset-block-start: max(clamp(11.8rem, 31vw, 13rem), 26%); }
+}
+@media (prefers-reduced-motion: reduce), (max-height: 480px) {
+  .pocket-story[data-interactive] { min-height: 0; }
+  .pocket-stage { position: relative; top: auto; min-height: 25rem; }
+  .pocket-invitation { display: inline-flex; }
+  .pocket-toggle { display: inline-flex; margin: 0 .45rem .45rem 0; }
+  .pocket-forward, .pocket-play { display: none; }
+}
