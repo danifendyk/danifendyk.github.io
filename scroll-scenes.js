@@ -44,7 +44,7 @@ export const narration = {
 const clamp = value => Math.max(0, Math.min(1, value));
 
 export function createScrollGuide(stage, steps, {
-  detail, meter, resume, eligible, choices, readingLine = () => .55
+  detail, meter, resume, eligible, choices, stacked
 }) {
   let updateScene;
   let modeManual = false;
@@ -65,14 +65,22 @@ export function createScrollGuide(stage, steps, {
   function highlight(index) {
     steps.forEach((step, i) => step.classList.toggle("is-current", index === i));
     choices.forEach((choice, i) => choice.setAttribute("aria-pressed", String(index === i)));
+    if (mode && stacked.matches) {
+      const choice = choices[index];
+      const row = choice.parentElement;
+      const bounds = row.getBoundingClientRect();
+      const button = choice.getBoundingClientRect();
+      // Move only the tabs, keeping the page's vertical scroll position intact.
+      row.scrollLeft += Math.min(0, button.left - bounds.left) + Math.max(0, button.right - bounds.right);
+    }
     if (!modeManual) detail.textContent = steps[index].querySelector("h4").textContent;
     previousStep = index;
     previousProgress = -1;
   }
 
-  function choose(index) {
+  function choose(index, manual = false) {
     compactStep = index;
-    setManual(false);
+    setManual(manual);
     highlight(index);
     updateScene?.({ index, progress: 1, automatic: false });
   }
@@ -91,10 +99,11 @@ export function createScrollGuide(stage, steps, {
         previousStep = previousProgress = -1;
       }
     }
-    if (!automatic) return;
+    if (!automatic || modeManual) return;
     if (rect.top > viewport * 1.2 || rect.bottom < -viewport * .2) return;
 
-    const line = viewport * readingLine();
+    // Keep the active explanation below the sticky visual on narrow screens.
+    const line = stacked.matches ? Math.max(viewport * .55, Math.min(viewport - 24, rect.bottom + 28)) : viewport * .55;
     const bounds = steps.map(step => step.getBoundingClientRect());
     const index = Math.max(0, bounds.findLastIndex(box => box.top <= line));
     const progress = clamp((line - bounds[index].top) / Math.max(1, bounds[index].height));
@@ -103,12 +112,12 @@ export function createScrollGuide(stage, steps, {
     if (previousStep !== index) highlight(index);
 
     const sampled = Math.round(progress * 100);
-    if (modeManual || previousProgress === sampled) return;
+    if (previousProgress === sampled) return;
     previousProgress = sampled;
     updateScene?.({ index, progress: sampled / 100, automatic: true });
   }
 
-  choices.forEach((choice, index) => choice.addEventListener("click", () => choose(index)));
+  choices.forEach((choice, index) => choice.addEventListener("click", () => choose(index, eligible.matches)));
   resume.addEventListener("click", () => {
     setManual(false);
     previousStep = previousProgress = -1;

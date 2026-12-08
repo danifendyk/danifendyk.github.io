@@ -1,6 +1,6 @@
 import { mountNetworkOrbit } from "./network-orbit.js?v=20261207-33";
 import { drawSolarPlot, monthAt } from "./solar-plot.js?v=20261208-47";
-import { createScrollGuide, narration } from "./scroll-scenes.js?v=20261207-17";
+import { createScrollGuide, narration } from "./scroll-scenes.js?v=20261208-49";
 
 const cabinetPalette = [
   [.77,.80,.81], [.51,.56,.59], [.13,.17,.19], [.79,.84,.85],
@@ -608,7 +608,7 @@ function modelScene(project, story, schedule, registerCleanup, guide) {
     toolBar.addEventListener("click", () => guide.pause());
     let touchStart;
     modelStage.addEventListener("pointerdown", event => {
-      if (event.pointerType === "touch" && event.target === canvas) {
+      if (event.pointerType === "touch") {
         touchStart = [event.clientX, event.clientY];
       } else {
         guide.pause();
@@ -941,8 +941,8 @@ export function renderJourney(projects, { compare }) {
   const featuredList = featured.querySelector("ul");
   const picker = document.querySelector("#chapter-picker");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  const eligible = window.matchMedia("(min-width: 961px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)");
-  const paradorEligible = window.matchMedia("(min-height: 620px) and (prefers-reduced-motion: no-preference)");
+  const stacked = window.matchMedia("(max-width: 960px)");
+  const eligible = window.matchMedia("(min-height: 620px) and (prefers-reduced-motion: no-preference), (max-width: 960px) and (min-height: 480px) and (prefers-reduced-motion: no-preference)");
   const callbacks = new Map();
   const lazy = "IntersectionObserver" in window ? new IntersectionObserver(entries => {
     for (const entry of entries) {
@@ -1034,13 +1034,19 @@ export function renderJourney(projects, { compare }) {
       });
       sceneButtons.append(...choices);
       const guide = createScrollGuide(stage, steps, {
-        detail, meter, resume, eligible, choices,
-        ...(story.type === "parador" && {
-          eligible: paradorEligible,
-          readingLine: () => window.innerWidth <= 960 ? .63 : .55
-        })
+        detail, meter, resume, eligible, choices, stacked
       });
       const visual = projectVisual(project, { compare, schedule, guide });
+      if (story.type === "solar") {
+        const metrics = visual.querySelector(".solar-metrics");
+        const placeMetrics = () => {
+          if (stacked.matches && eligible.matches) actions.before(metrics);
+          else visual.prepend(metrics);
+        };
+        stacked.addEventListener("change", placeMetrics);
+        eligible.addEventListener("change", placeMetrics);
+        placeMetrics();
+      }
       panel.classList.toggle("guided-panel-model", visual.classList.contains("integrated-model"));
       panel.append(sceneButtons, caption, visual);
       stage.append(panel);
@@ -1085,7 +1091,8 @@ export function renderJourney(projects, { compare }) {
         if (reduceMotion.matches) continue;
         const narrow = window.innerWidth < 760;
         const distance = entry.target.dataset.revealSide === "left" ? -36 : 36;
-        entry.target.animate([{ opacity: .18, transform: narrow ? "translateY(16px)" : "translateX(" + distance + "px)" },
+        const transform = narrow ? `translate(${distance * .4}px, 16px)` : `translateX(${distance}px)`;
+        entry.target.animate([{ opacity: .18, transform },
           { opacity: 1, transform: "translate(0,0)" }], { duration: 680, easing: "cubic-bezier(.22,.62,.27,1)" });
       }
     }, { threshold: .15 });
