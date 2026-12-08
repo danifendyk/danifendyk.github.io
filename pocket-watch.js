@@ -68,6 +68,7 @@ attribute vec3 position, normal, metal;
 uniform mat3 camera, partRotation;
 uniform vec3 translation, center, partPivot;
 uniform vec2 scale, spindle, hand, handAcross;
+uniform vec2 inkOffset;
 uniform float depth, perspective;
 varying vec3 lightingNormal, surfaceColor;
 varying vec3 viewToEye;
@@ -89,7 +90,7 @@ void main() {
   surfaceColor = metal;
   dialPoint = point.xy;
   viewToEye = vec3(0.0, 0.0, 1.0) - view * perspective;
-  gl_Position = vec4(view.xy * scale, -view.z * depth, max(.68, viewToEye.z));
+  gl_Position = vec4(view.xy * scale + inkOffset, -view.z * depth, max(.68, viewToEye.z));
 }`;
 
 const fragmentShader = `
@@ -102,7 +103,7 @@ varying vec3 lightingNormal, surfaceColor;
 varying vec3 viewToEye;
 varying vec2 dialPoint, machiningPoint;
 varying float faceAlignment;
-uniform float opacity, finish, lightTravel, lightPulse, inspection, dialReadability, glassLift;
+uniform float opacity, finish, lightTravel, lightPulse, inspection, dialReadability, glassLift, miniature, inkPass;
 float softbox(vec3 ray, vec3 direction, float width) {
   return smoothstep(width, min(1.0, width + .12), dot(ray, normalize(direction)));
 }
@@ -145,6 +146,9 @@ vec3 movementMetal(vec3 ray, float key, float fill, float rim, float strip, floa
   return base * light + specular * gloss * polish + bounce * inspection;
 }
 void main() {
+  float dialRadius = length(dialPoint);
+  bool gilt = surfaceColor.g - surfaceColor.b > .18;
+  if (inkPass > .5 && (!gilt || dialRadius > 15.35)) discard;
   vec3 n = normalize(lightingNormal);
   if (!gl_FrontFacing) n = -n;
   vec3 eye = normalize(viewToEye);
@@ -178,22 +182,23 @@ void main() {
     float softBand = softbox(ray, vec3(.46,.35,.58), .45);
     lit = surfaceColor * (.10 + .20 * key) + reflection + vec3(.12,.17,.24) * softBand;
   } else if (surfaceColor.r < .18 && surfaceColor.b > .25) {
-    float r = length(dialPoint);
+    float r = dialRadius;
     float angle = atan(dialPoint.y, dialPoint.x);
     float grooves = cos(206.0 * angle);
     #ifdef FILTER_GROOVES
     float angularPixel = length(vec2(dFdx(dialPoint.x), dFdy(dialPoint.y))) / max(r, .1);
     grooves *= 1.0 - smoothstep(.8, 2.6, 206.0 * angularPixel);
     #endif
-    float brushed = smoothstep(1.5, 4.5, r) * (.033 * grooves + .07 * cos(2.0 * angle - .5));
+    float brushed = smoothstep(1.5, 4.5, r) * (.033 * grooves * (1.0 - .78 * miniature) + .07 * cos(2.0 * angle - .5));
     lit = surfaceColor * (.82 + .45 * key + brushed)
       + vec3(.035,.105,.16) * (.36 + .36 * cos(angle + .7));
     float dialEdge = smoothstep(16.95, 17.55, r);
-    lit = mix(lit, lit * .89 + dialEdge * vec3(.09,.17,.23), dialReadability);
-  } else if (surfaceColor.g - surfaceColor.b > .18) {
+    lit = mix(lit, lit * .89 + dialEdge * vec3(.09,.17,.23), dialReadability) * (1.0 - .10 * miniature);
+  } else if (gilt) {
     // Keep the gilt numerals and other gold printing distinct from the cream lettering.
     vec3 gold = mix(vec3(.99,.68,.26), vec3(1.0,.83,.48), .67 * key + .33 * strip);
     lit = mix(gold, vec3(1.0,.86,.54), .68 * dialReadability);
+    lit = mix(lit, vec3(1.0,.90,.61), miniature * (1.0 - smoothstep(15.35, 15.85, dialRadius)) * .65);
   } else {
     lit = surfaceColor * (.58 + .33 * key) + reflection * .42;
     lit = mix(lit, mix(surfaceColor, vec3(1.0,.95,.72), .48), dialReadability);
@@ -321,7 +326,7 @@ export function buildPocketRenderer(gl, data, { vertexBytes, pieces }) {
   const attrs = ["position", "normal", "metal"].map(name => gl.getAttribLocation(program, name));
   const u = Object.fromEntries(["camera", "translation", "center", "scale", "depth", "perspective",
     "spindle", "hand", "opacity", "finish", "partPivot", "partRotation", "lightTravel", "lightPulse",
-    "inspection", "dialReadability", "handAcross", "glassLift"]
+    "inspection", "dialReadability", "handAcross", "glassLift", "miniature", "inkPass", "inkOffset"]
     .map(name => [name, gl.getUniformLocation(program, name)]));
   const vertices = gl.createBuffer();
   gl.bindBuffer(gl.ARRAY_BUFFER, vertices);
@@ -385,11 +390,13 @@ export function buildPocketRenderer(gl, data, { vertexBytes, pieces }) {
     gl.drawElements(gl.TRIANGLES, piece.count, gl.UNSIGNED_SHORT, piece.index * 2);
   }
 
-  function render(progress, date, { moving = false, peel = 0, travel = 0, light = 0, readability = 0 } = {}) {
+  function render(progress, date, { moving = false, peel = 0, travel = 0, light = 0, readability = 0,
+    miniature = 0, docked = false } = {}) {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
     const density = devicePixelRatio || 1;
-    const sampling = moving ? Math.max(1.25, Math.min(density, 1.75)) : Math.max(2.15, Math.min(density, 2.75));
+    let sampling = moving ? Math.max(1.25, Math.min(density, 1.75)) : Math.max(2.15, Math.min(density, 2.75));
+    if (docked) sampling = Math.min(6, Math.max(4, density * 2));
     const ratio = Math.min(sampling, maxWidth / clientWidth, maxHeight / clientHeight,
       Math.sqrt(6500000 / (clientWidth * clientHeight)));
     const width = Math.round(clientWidth * ratio), height = Math.round(clientHeight * ratio);
@@ -458,8 +465,11 @@ export function buildPocketRenderer(gl, data, { vertexBytes, pieces }) {
     gl.uniform1f(u.lightPulse, light);
     gl.uniform1f(u.inspection, focus);
     gl.uniform1f(u.dialReadability, readability);
+    gl.uniform1f(u.miniature, miniature);
     gl.uniform1f(u.glassLift, ease(range(peel, .02, .75)));
     gl.uniform1f(u.opacity, 1);
+    gl.uniform1f(u.inkPass, 0);
+    gl.uniform2f(u.inkOffset, 0, 0);
     const seconds = date.getHours() * 3600 + date.getMinutes() * 60 + date.getSeconds();
     const transparent = [];
     const [dx, dy, dz] = axes[2];
@@ -468,7 +478,20 @@ export function buildPocketRenderer(gl, data, { vertexBytes, pieces }) {
       const enclosure = part.shell || part.id === 43 ? 1 - ease(range(focus, .08, .92)) : 1;
       const opacity = (part.glass ? glass : 1) * enclosure * (part.stays ? 1 :
         1 - ease(range(peel, part.frontGlass ? .23 : part.trim ? .35 : .42, part.frontGlass ? .77 : .96)));
-      if (opacity >= 1) drawPart(part, seconds, readability);
+      if (opacity >= 1) {
+        drawPart(part, seconds, readability);
+        if (part === face && dialOnly && miniature > 0) {
+          // Keep the original gilt lettering legible at a fraction of its full size.
+          const stroke = .48 * miniature;
+          gl.uniform1f(u.inkPass, 1);
+          for (const [x, y] of [[stroke, 0], [-stroke, 0], [0, stroke], [0, -stroke]]) {
+            gl.uniform2f(u.inkOffset, x / clientWidth, y / clientHeight);
+            drawPart(part, seconds, readability);
+          }
+          gl.uniform1f(u.inkPass, 0);
+          gl.uniform2f(u.inkOffset, 0, 0);
+        }
+      }
       else if (opacity > .005) {
         const [x, y, z] = part.center.map((value, axis) => value + part.translation[axis]);
         transparent.push({ part, opacity, z: x * dx + y * dy + z * dz });
@@ -662,12 +685,14 @@ export function mountPocketWatch() {
     if (canvas.hidden === Boolean(draw)) canvas.hidden = !draw;
     const pose = pastCover ? 1 : progress;
     const readability = pastCover ? 1 : ease(range(travel, .52, 1));
+    const miniature = pastCover ? 1 : ease(range(travel, .78, 1));
     const sweeping = (moving || playbackFrame !== 0) && !pastCover;
     if (draw) {
-      const nextFrame = [pose, peel, readability, local, canvas.clientWidth, canvas.clientHeight, sweeping, devicePixelRatio].join("/");
+      const nextFrame = [pose, peel, readability, miniature, pastCover, local, canvas.clientWidth, canvas.clientHeight, sweeping, devicePixelRatio].join("/");
       if (nextFrame !== lastFrame) {
         lastFrame = nextFrame;
-        draw(pose, now, { moving: sweeping, peel, travel: progress, light: pastCover ? 0 : light, readability });
+        draw(pose, now, { moving: sweeping, peel, travel: progress, light: pastCover ? 0 : light, readability,
+          miniature, docked: pastCover });
       }
     } else {
       poster.dataset.view = peel === 1 ? "dial" : peel > 0 ? "peel" : state === 3 ? "face" : state === 0 ? "parts" : "movement";

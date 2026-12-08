@@ -1,7 +1,7 @@
 import { projects } from "./projects.js?v=20261207-31";
 import { caseData, standards, toolkit } from "./cases.js?v=20261207-31";
 import { journeyOrder, projectVisual, renderJourney } from "./journey.js?v=20261208-44";
-import { mountPocketWatch } from "./pocket-watch.js?v=20261208-45";
+import { mountPocketWatch } from "./pocket-watch.js?v=20261208-46";
 
 const journey = document.querySelector(".chapters");
 const home = document.querySelector("#home-view");
