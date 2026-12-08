@@ -418,7 +418,7 @@ window.addEventListener("popstate", () => presentRoute(history.state?.originCase
 route();
 mountPocketWatch();
 
-if (location.origin === "https://danifendyk.github.io" && location.pathname.startsWith("/portafolio-daniel/")) {
+if (location.origin === "https://danifendyk.github.io" && ["/", "/index.html"].includes(location.pathname)) {
   const visitCount = document.querySelector(".visit-count");
   visitCount.addEventListener("load", () => { visitCount.hidden = false; }, { once: true });
   // The first recorded page load displays 3,239. Local previews do not contribute to the public total.
