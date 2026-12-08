@@ -1,7 +1,7 @@
 import { projects } from "./projects.js?v=20261207-31";
 import { caseData, standards, toolkit } from "./cases.js?v=20261207-31";
-import { journeyOrder, projectVisual, renderJourney } from "./journey.js?v=20261208-44";
-import { mountPocketWatch } from "./pocket-watch.js?v=20261208-46";
+import { journeyOrder, projectVisual, renderJourney } from "./journey.js?v=20261208-47";
+import { mountPocketWatch } from "./pocket-watch.js?v=20261208-47";
 
 const journey = document.querySelector(".chapters");
 const home = document.querySelector("#home-view");
@@ -417,6 +417,13 @@ document.addEventListener("click", event => {
 window.addEventListener("popstate", () => presentRoute(history.state?.originCase || history.state?.restoreCase));
 route();
 mountPocketWatch();
+
+if (location.origin === "https://danifendyk.github.io" && location.pathname.startsWith("/portafolio-daniel/")) {
+  const visitCount = document.querySelector(".visit-count");
+  visitCount.addEventListener("load", () => { visitCount.hidden = false; }, { once: true });
+  // The first recorded page load displays 3,239. Local previews do not contribute to the public total.
+  visitCount.src = "https://hits.sh/danifendyk.github.io/portafolio-daniel/visitas.svg?extraCount=3238&label=Visitas&style=flat-square&labelColor=322345&color=49355e";
+}
 
 function renderSkillCards(grid, groups) {
   for (const group of groups) {

@@ -96,6 +96,8 @@ h1, h2, h3 { letter-spacing: -.04em; line-height: 1.03; }
   gap: 1.15rem;
 }
 .brand { justify-self: start; color: var(--ink); font-family: var(--display); }
+.brand-title { display: inline-flex; align-items: center; gap: .55rem; }
+.visit-count { width: auto; height: 1.125rem; border-radius: .25rem; }
 .monogram { border-radius: .5rem; color: #fff; background: var(--action); font-size: 1.12rem; letter-spacing: -.08em; }
 .primary-nav { gap: clamp(1rem, 2.1vw, 2.2rem); }
 .primary-nav a {
@@ -391,6 +393,8 @@ h1, h2, h3 { letter-spacing: -.04em; line-height: 1.03; }
 
 @media (max-width: 1050px) {
   .wrap, .case-shell { width: calc(100% - 3.65rem); }
+  .brand-title { align-items: flex-start; flex-direction: column; gap: .15rem; }
+  .visit-count { height: .9rem; }
 }
 @media (max-width: 760px) {
   .wrap, .case-shell { width: calc(100% - 2rem); }
@@ -416,7 +420,7 @@ h1, h2, h3 { letter-spacing: -.04em; line-height: 1.03; }
   .chapter-role { margin-bottom: .85rem; }
   .chapter-actions { gap: .35rem .65rem; }
   .chapter-actions .chapter-ficha { padding-inline: .9rem; }
-  .brand > span:last-child { display: inline; }
+  .brand > span.brand-title { display: inline-flex; }
   .primary-nav {
     display: none; padding: .5rem 1rem .8rem; color: var(--ink);
     position: absolute; top: 100%; inset-inline: 0;

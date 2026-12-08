@@ -1,5 +1,5 @@
 import { mountNetworkOrbit } from "./network-orbit.js?v=20261207-33";
-import { drawSolarPlot, monthAt } from "./solar-plot.js?v=20261207-11";
+import { drawSolarPlot, monthAt } from "./solar-plot.js?v=20261208-47";
 import { createScrollGuide, narration } from "./scroll-scenes.js?v=20261207-17";
 
 const cabinetPalette = [

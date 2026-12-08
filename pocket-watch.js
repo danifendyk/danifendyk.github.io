@@ -391,11 +391,11 @@ export function buildPocketRenderer(gl, data, { vertexBytes, pieces }) {
   }
 
   function render(progress, date, { moving = false, peel = 0, travel = 0, light = 0, readability = 0,
-    miniature = 0, docked = false } = {}) {
+    miniature = 0, docked = false, handheld = false } = {}) {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
     const density = devicePixelRatio || 1;
-    let sampling = moving ? Math.max(1.25, Math.min(density, 1.75)) : Math.max(2.15, Math.min(density, 2.75));
+    let sampling = moving ? Math.max(1.25, Math.min(density, handheld ? 1.5 : 1.75)) : Math.max(2.15, Math.min(density, 2.75));
     if (docked) sampling = Math.min(6, Math.max(4, density * 2));
     const ratio = Math.min(sampling, maxWidth / clientWidth, maxHeight / clientHeight,
       Math.sqrt(6500000 / (clientWidth * clientHeight)));
@@ -491,8 +491,7 @@ export function buildPocketRenderer(gl, data, { vertexBytes, pieces }) {
           gl.uniform1f(u.inkPass, 0);
           gl.uniform2f(u.inkOffset, 0, 0);
         }
-      }
-      else if (opacity > .005) {
+      } else if (opacity > .005) {
         const [x, y, z] = part.center.map((value, axis) => value + part.translation[axis]);
         transparent.push({ part, opacity, z: x * dx + y * dy + z * dz });
       }
@@ -552,6 +551,7 @@ export function mountPocketWatch() {
   let gl, fullDraw, dialDraw, lastFrame = "", lastScene = "", headerHeight = 0, lastTrack;
   const requested = new Set();
   let displayDistance, lastUpdate = 0, playbackFrame = 0;
+  let viewportWidth = innerWidth, assemblyRoom = 0, clockSecond, local;
   const openingHash = ["", "#inicio", "#reloj-de-bolsillo"].includes(location.hash);
   let autoplayPending = openingHash && !motion.matches && !new URLSearchParams(location.search).has("proyecto");
   let autoplayTimer = 0, visualReady = false;
@@ -596,8 +596,6 @@ export function mountPocketWatch() {
     const lightX = (narrow.matches ? 47 : 57) + 12 * progress + 20 * travel;
     const lightY = 51 - 10 * Math.sin(progress * Math.PI) - 30 * travel;
     const properties = {
-      "--light-x": lightX + "%",
-      "--light-y": lightY + "%",
       "--grid-x": (34 * progress - 12) + "px",
       "--grid-y": (-23 * progress) + "px",
       "--grid-tilt": (-4 + 7 * progress) + "deg",
@@ -609,6 +607,14 @@ export function mountPocketWatch() {
       "--scene-alpha": 1 - ease(travel),
       "--copy-alpha": 1 - ease(range(travel, .02, .58))
     };
+    if (narrow.matches) {
+      // Move a composited glow instead of repainting two full-screen gradients on each frame.
+      properties["--glow-x"] = (lightX - 50) + "%";
+      properties["--glow-y"] = (lightY - 49) + "%";
+    } else {
+      properties["--light-x"] = lightX + "%";
+      properties["--light-y"] = lightY + "%";
+    }
     for (const [property, value] of Object.entries(properties)) stage.style.setProperty(property, value);
   }
 
@@ -623,6 +629,7 @@ export function mountPocketWatch() {
     const bounds = scene.getBoundingClientRect();
     const stageBounds = stage.getBoundingClientRect();
     const room = scene.offsetHeight - stage.offsetHeight;
+    assemblyRoom = room;
     const actualDistance = Math.max(0, headerBottom - bounds.top);
     const delta = actualDistance - displayDistance;
     const elapsed = Math.min(timestamp - lastUpdate, 42);
@@ -652,14 +659,16 @@ export function mountPocketWatch() {
     navTime.classList.toggle("sr-only", !digital);
     navTime.style.opacity = showDigital && !pastCover ? ease(range(travel, .63, .95)) : 1;
     const now = new Date();
-    const local = formatter.format(now);
-    if (coverTime.dateTime !== local) {
+    const second = Math.floor(now.getTime() / 1000);
+    if (second !== clockSecond) {
+      clockSecond = second;
+      local = formatter.format(now);
       coverTime.textContent = local;
       coverTime.dateTime = local;
+      navTime.dateTime = local;
     }
     const headerTime = digital ? local.slice(0, 5) : local;
     if (navTime.textContent !== headerTime) navTime.textContent = headerTime;
-    navTime.dateTime = local;
     placeModel(pastCover, travel, stageBounds.top, peel);
     const contour = digital ? 0 : pastCover ? 1 : ease(range(travel, .76, .99));
     const path = progressPath(header.getBoundingClientRect(), contour ? dock.getBoundingClientRect() : null, contour);
@@ -688,11 +697,11 @@ export function mountPocketWatch() {
     const miniature = pastCover ? 1 : ease(range(travel, .78, 1));
     const sweeping = (moving || playbackFrame !== 0) && !pastCover;
     if (draw) {
-      const nextFrame = [pose, peel, readability, miniature, pastCover, local, canvas.clientWidth, canvas.clientHeight, sweeping, devicePixelRatio].join("/");
+      const nextFrame = [pose, peel, readability, miniature, pastCover, local, canvas.clientWidth, canvas.clientHeight, sweeping, narrow.matches, devicePixelRatio].join("/");
       if (nextFrame !== lastFrame) {
         lastFrame = nextFrame;
         draw(pose, now, { moving: sweeping, peel, travel: progress, light: pastCover ? 0 : light, readability,
-          miniature, docked: pastCover });
+          miniature, docked: pastCover, handheld: narrow.matches });
       }
     } else {
       poster.dataset.view = peel === 1 ? "dial" : peel > 0 ? "peel" : state === 3 ? "face" : state === 0 ? "parts" : "movement";
@@ -712,15 +721,18 @@ export function mountPocketWatch() {
   }
 
   async function load(dialOnly) {
-    const asset = dialOnly ? "bolsillo-esfera" : "bolsillo";
-    if (requested.has(asset)) return;
-    requested.add(asset);
+    const purpose = dialOnly ? "dial" : "assembly";
+    if (requested.has(purpose)) return;
+    requested.add(purpose);
     try {
       gl ??= canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false });
       if (!gl || !("DecompressionStream" in window)) return;
-      const [json, mesh] = await Promise.all([
+      const request = asset => Promise.all([
         fetch("./media/" + asset + ".json"), fetch("./media/" + asset + "-geometria.bin.gz")
       ]);
+      const mobileAssembly = !dialOnly && narrow.matches;
+      let [json, mesh] = await request(dialOnly ? "bolsillo-esfera" : mobileAssembly ? "bolsillo-movil" : "bolsillo");
+      if (mobileAssembly && (!json.ok || !mesh.ok)) [json, mesh] = await request("bolsillo");
       if (!json.ok || !mesh.ok) return;
       const [description, packed] = await Promise.all([
         json.json(), new Response(mesh.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()
@@ -779,7 +791,9 @@ export function mountPocketWatch() {
     refresh();
   }, { passive: true });
   window.addEventListener("resize", () => {
-    stopPlayback();
+    // The browser toolbar can change viewport height as the assembly scrolls in iOS.
+    if (!narrow.matches || innerWidth !== viewportWidth) stopPlayback();
+    viewportWidth = innerWidth;
     refresh();
   }, { passive: true });
   document.addEventListener("visibilitychange", () => {
@@ -826,12 +840,13 @@ export function mountPocketWatch() {
   function playAssembly(target) {
     if (motion.matches || home.hidden) return;
     const start = scene.getBoundingClientRect().top + scrollY - header.offsetHeight;
-    const distance = (scene.offsetHeight - stage.offsetHeight) * assemblyEnd;
+    assemblyRoom = scene.offsetHeight - stage.offsetHeight;
+    const distance = assemblyRoom * assemblyEnd;
     const from = clamp((scrollY - start) / distance);
     if (target <= from) return;
     const fromTime = timelineTime(assemblyTimeline, from);
     const duration = timelineTime(assemblyTimeline, target) - fromTime;
-    playScroll(duration, elapsed => start + distance * timelinePosition(assemblyTimeline, fromTime + elapsed));
+    playScroll(duration, elapsed => start + assemblyRoom * assemblyEnd * timelinePosition(assemblyTimeline, fromTime + elapsed));
     play.dataset.playing = "";
     playLabel.textContent = "Pausar";
   }

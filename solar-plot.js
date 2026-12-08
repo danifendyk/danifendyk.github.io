@@ -12,6 +12,11 @@ export function drawSolarPlot(canvas, chart, months, cursor, selected) {
   const width = canvas.clientWidth;
   const height = canvas.clientHeight;
   if (width <= pad.left + pad.right || height <= pad.top + pad.bottom) return;
+  const style = getComputedStyle(canvas);
+  const surface = style.getPropertyValue("--surface").trim();
+  const lineColor = style.getPropertyValue("--link").trim();
+  // The first measurement can run before WebKit applies the stylesheet. ResizeObserver redraws once it does.
+  if (!surface || !lineColor) return;
   const density = Math.min(window.devicePixelRatio || 1, 2.5);
   const pixelsWide = Math.round(width * density);
   const pixelsHigh = Math.round(height * density);
@@ -21,11 +26,8 @@ export function drawSolarPlot(canvas, chart, months, cursor, selected) {
   if (!ctx) return;
   ctx.setTransform(pixelsWide / width, 0, 0, pixelsHigh / height, 0, 0);
   ctx.clearRect(0, 0, width, height);
-  const style = getComputedStyle(canvas);
   const ink = style.getPropertyValue("--muted").trim();
   const rule = style.getPropertyValue("--rule").trim();
-  const surface = style.getPropertyValue("--surface").trim();
-  const lineColor = style.getPropertyValue("--link").trim();
   const secondColor = style.getPropertyValue("--solar-array").trim();
   const last = months.length - 1;
   const right = width - pad.right;

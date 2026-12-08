@@ -253,6 +253,8 @@
   }
 }
 @media (max-width: 760px) {
+  .boot-screen { display: none; }
+  .masthead { background: var(--paper); backdrop-filter: none; }
   .nav-inner { --nav-watch-size: 4.625rem; }
   .pocket-story[data-interactive] { min-height: 272svh; }
   .pocket-stage {
@@ -262,6 +264,20 @@
     padding: clamp(.75rem, 2.55svh, 1.45rem) var(--edge) max(.95rem, env(safe-area-inset-bottom));
   }
   .pocket-rings { left: 50%; }
+  .pocket-lighting {
+    background:
+      radial-gradient(ellipse at 52% 48%, color-mix(in srgb, var(--accent) 23%, transparent), transparent 54%),
+      radial-gradient(ellipse at 74% 64%, color-mix(in srgb, #5589db 13%, transparent), transparent 49%);
+  }
+  .pocket-lighting::after {
+    background: radial-gradient(ellipse 46% 63% at 50% 49%,
+      color-mix(in srgb, #97caff 33%, transparent), transparent 70%);
+    transform: translate3d(var(--glow-x, 0%), var(--glow-y, 0%), 0);
+    will-change: transform, opacity;
+  }
+  .pocket-grid, .pocket-rings { will-change: transform, opacity; }
+  .pocket-frame .pocket-visual { mask-image: linear-gradient(transparent, #000 7% 93%, transparent); }
+  .pocket-flight .pocket-visual { filter: none; }
   .pocket-frame { position: relative; inset: auto; grid-row: 2; margin-inline: calc(-1 * var(--edge)); }
   .pocket-identity, .pocket-controls { position: relative; inset: auto; }
   .pocket-identity { grid-row: 1; max-inline-size: 36rem; align-self: start; }
