@@ -3,7 +3,7 @@ const materials = [
   [.65, .73, .77], [.89, .51, .30], [.44, .65, .69],
   [.69, .72, .76], [.58, .67, .73], [.79, .84, .84]
 ];
-const geometryModule = "./cad-geometry.js?v=20261208-42";
+const geometryModule = "./cad-geometry.js?v=20261208-50";
 const geometryJobs = new Map();
 let geometryWorker;
 let geometryJobId = 0;
@@ -54,6 +54,7 @@ const vertexShader = [
   "uniform vec3 assemblyCenter;",
   "uniform mat3 camera;",
   "uniform mat2 doorRotation;",
+  "uniform vec4 shaftRotation;",
   "uniform vec2 hinge, framing;",
   "uniform vec2 scale;",
   "uniform float depth;",
@@ -65,6 +66,11 @@ const vertexShader = [
   "  if (onDoor > 0.5) {",
   "    posed.xy = hinge + doorRotation * (posed.xy - hinge);",
   "    surfaceNormal.xy = doorRotation * surfaceNormal.xy;",
+  "  }",
+  "  if (shaftRotation.z != 1.0 || shaftRotation.w != 0.0) {",
+  "    mat2 rotation = mat2(shaftRotation.z, shaftRotation.w, -shaftRotation.w, shaftRotation.z);",
+  "    posed.xy = shaftRotation.xy + rotation * (posed.xy - shaftRotation.xy);",
+  "    surfaceNormal.xy = rotation * surfaceNormal.xy;",
   "  }",
   "  posed.xy -= framing;",
   "  vec3 view = camera * posed - assemblyCenter;",
@@ -147,7 +153,8 @@ function upload(gl, data, stride) {
 }
 
 export async function mountModel(root, {
-  source, motionSource, palette = materials, pose = primaryPose, animate = false, autoFrame = false, articulated = false, opening = 0, markers = []
+  source, motionSource, palette = materials, pose = primaryPose, animate = false, autoFrame = false, articulated = false,
+  opening = 0, markers = [], drive
 }) {
   const canvas = root.querySelector("canvas");
   const poster = root.querySelector("img");
@@ -171,7 +178,7 @@ export async function mountModel(root, {
       fetchAsset(path).then(response => response.arrayBuffer()),
       motions ? fetchAsset(motions).then(response => response.json()) : null
     ]);
-    return prepareModel(buffer, palette, articulated, parts);
+    return prepareModel(buffer, palette, articulated, parts, drive);
   }
 
   let model = await load(source, motionSource);
@@ -182,13 +189,14 @@ export async function mountModel(root, {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
 
   gl.useProgram(program);
-  const uniforms = Object.fromEntries(["camera", "scale", "depth", "edges", "doorRotation", "hinge", "framing", "separation", "assemblyCenter"]
+  const uniforms = Object.fromEntries(["camera", "scale", "depth", "edges", "doorRotation", "hinge", "framing", "separation", "assemblyCenter", "shaftRotation"]
     .map(name => [name, gl.getUniformLocation(program, name)]));
   const attributes = ["position", "normal", "material", "onDoor"].map(name => gl.getAttribLocation(program, name));
   const travelAttribute = gl.getAttribLocation(program, "travel");
   gl.enable(gl.DEPTH_TEST);
   gl.depthFunc(gl.LEQUAL);
   gl.clearColor(0, 0, 0, 0);
+  gl.uniform4f(uniforms.shaftRotation, 0, 0, 1, 0);
   let solid = upload(gl, model.faces, model.stride);
   let outlines = upload(gl, model.outlines, model.stride);
   let modelSource = source;
@@ -210,8 +218,17 @@ export async function mountModel(root, {
   let lastRender = 0;
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   let destroyed = false;
+  let inView = false;
+  let contextLost = false;
+  let gearChoice;
+  let gearButtonState;
+  let gearFrame = 0;
+  let driveAngle = 0;
+  const gearButton = root.querySelector("[data-model-drive]");
+  const gearsEnabled = () => gearChoice ?? !reduceMotion.matches;
+  const running = () => Boolean(drive && inView && !document.hidden && !contextLost && gearsEnabled());
 
-  function draw(part, mode) {
+  function draw(part, mode, ranges) {
     gl.bindBuffer(gl.ARRAY_BUFFER, part.buffer);
     attributes.forEach((location, index) => {
       gl.enableVertexAttribArray(location);
@@ -224,7 +241,15 @@ export async function mountModel(root, {
       gl.disableVertexAttribArray(travelAttribute);
       gl.vertexAttrib4f(travelAttribute, 0, 0, 0, 0);
     }
-    gl.drawArrays(mode, 0, part.vertices);
+    if (!ranges) {
+      gl.drawArrays(mode, 0, part.vertices);
+      return;
+    }
+    for (const { first, count, pivot = [0, 0], ratio } of ranges) {
+      const angle = ratio * driveAngle;
+      gl.uniform4f(uniforms.shaftRotation, ...pivot, Math.cos(angle), Math.sin(angle));
+      gl.drawArrays(mode, first, count);
+    }
   }
 
   function render() {
@@ -313,20 +338,65 @@ export async function mountModel(root, {
     gl.uniform1f(uniforms.edges, 0);
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1, 1);
-    draw(solid, gl.TRIANGLES);
+    draw(solid, gl.TRIANGLES, model.faceRanges);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     if (showEdges) {
       gl.uniform1f(uniforms.edges, 1);
-      draw(outlines, gl.LINES);
+      draw(outlines, gl.LINES, model.outlineRanges);
     }
   }
 
   function refresh() {
-    if (frame) return;
-    frame = requestAnimationFrame(() => {
+    if (frame || destroyed || contextLost) return;
+    frame = requestAnimationFrame(now => {
       frame = 0;
+      const spin = running();
+      updateDriveButton();
+      if (spin && gearFrame) {
+        // Eight input rpm for the demonstrator, with the output driven by the CAD tooth counts.
+        driveAngle = (driveAngle + Math.min(now - gearFrame, 50) * Math.PI / 3750) % (4 * Math.PI);
+      }
+      gearFrame = spin ? now : 0;
       render();
+      if (spin) refresh();
     });
+  }
+
+  function updateDriveButton() {
+    if (!gearButton) return;
+    const enabled = gearsEnabled();
+    if (enabled === gearButtonState) return;
+    gearButtonState = enabled;
+    gearButton.textContent = enabled ? "Pausar engranajes" : "Girar engranajes";
+    gearButton.setAttribute("aria-pressed", String(enabled));
+  }
+
+  function syncDrive() {
+    updateDriveButton();
+    if (!running()) gearFrame = 0;
+    refresh();
+  }
+
+  const driveObserver = drive && new IntersectionObserver(([entry]) => {
+    inView = entry.isIntersecting && entry.intersectionRatio >= .12;
+    syncDrive();
+  }, { threshold: .12 });
+  if (driveObserver) {
+    driveObserver.observe(canvas);
+    gearButton?.addEventListener("click", () => {
+      gearChoice = !gearsEnabled();
+      syncDrive();
+    });
+    document.addEventListener("visibilitychange", syncDrive);
+    reduceMotion.addEventListener("change", syncDrive);
+    syncDrive();
+  }
+
+  function stopDrive() {
+    driveObserver?.disconnect();
+    document.removeEventListener("visibilitychange", syncDrive);
+    reduceMotion.removeEventListener("change", syncDrive);
+    if (frame) cancelAnimationFrame(frame);
   }
 
   function move(dx, dy) {
@@ -389,8 +459,10 @@ export async function mountModel(root, {
   const observer = new ResizeObserver(refresh);
   observer.observe(canvas);
   canvas.addEventListener("webglcontextlost", () => {
+    contextLost = true;
     stopIntro();
     stopDoor();
+    stopDrive();
     observer.disconnect();
     canvas.hidden = tools.hidden = hint.hidden = true;
     poster.hidden = false;
@@ -417,7 +489,7 @@ export async function mountModel(root, {
       destroyed = true;
       stopIntro();
       stopDoor();
-      if (frame) cancelAnimationFrame(frame);
+      stopDrive();
       observer.disconnect();
       gl.deleteBuffer(solid.buffer);
       gl.deleteBuffer(outlines.buffer);

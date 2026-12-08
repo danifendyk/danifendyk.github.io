@@ -86,6 +86,7 @@ const stories = [
     id: "mecanismos", nav: "Caja reductora", type: "model",
     heading: "Por dentro de la reductora",
     palette: reducerPalette,
+    drive: { shafts: 0, gears: [{ group: 1, teeth: 20 }, { group: 2, teeth: 40 }] },
     variants: [
       {
         label: "Transmisión interior", file: "reductora-interior", poster: "modelo-reductora-interior",
@@ -403,6 +404,11 @@ function modelScene(project, story, schedule, registerCleanup, guide) {
   larger.dataset.modelZoomIn = "";
   larger.setAttribute("aria-label", "Acercar modelo");
   toolBar.append(edges, smaller, larger, center);
+  if (story.drive) {
+    const drive = button("Girar engranajes");
+    drive.dataset.modelDrive = "";
+    toolBar.append(drive);
+  }
   const hint = make("span", "model-hint technical", "Arrastrá para girar");
   hint.hidden = true;
   const status = make("p", "scene-status");
@@ -489,14 +495,15 @@ function modelScene(project, story, schedule, registerCleanup, guide) {
     if (disposed) return Promise.resolve(null);
     if (!viewerPromise) {
       status.textContent = "Cargando modelo 3D…";
-      viewerPromise = import("./crane.js?v=20261208-42").then(({ mountModel }) => mountModel(figure, {
+      viewerPromise = import("./crane.js?v=20261208-50").then(({ mountModel }) => mountModel(figure, {
         source: url(variant),
         motionSource: variant.motions,
         palette: isCabinet ? cabinetPalette : story.palette,
         pose: isCabinet ? { yaw: 1.18, pitch: .24 } : variant.pose ?? story.pose,
         autoFrame: true,
-        animate: !isCabinet,
+        animate: !isCabinet && !story.drive,
         articulated: isCabinet,
+        drive: story.drive,
         markers,
         opening: doorAmount
       })).then(result => {
