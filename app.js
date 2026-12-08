@@ -1,7 +1,7 @@
 import { projects } from "./projects.js?v=20261207-31";
 import { caseData, standards, toolkit } from "./cases.js?v=20261207-31";
-import { projectVisual, renderJourney } from "./journey.js?v=20261207-40";
-import { mountPocketWatch } from "./pocket-watch.js?v=20261207-40";
+import { projectVisual, renderJourney } from "./journey.js?v=20261208-42";
+import { mountPocketWatch } from "./pocket-watch.js?v=20261208-42";
 
 const journey = document.querySelector(".chapters");
 const home = document.querySelector("#home-view");
@@ -321,7 +321,6 @@ function openURL(destination, link) {
 }
 
 renderJourney(projects, { compare: compareVisual });
-mountPocketWatch();
 
 const typing = document.querySelector("#typing-role");
 const roleLine = typing.closest(".pocket-typing");
@@ -416,6 +415,7 @@ document.addEventListener("click", event => {
 });
 window.addEventListener("popstate", () => presentRoute(history.state?.originCase || history.state?.restoreCase));
 route();
+mountPocketWatch();
 
 function renderSkillCards(grid, groups) {
   for (const group of groups) {

@@ -282,13 +282,39 @@ function compile(gl, type, source) {
   return shader;
 }
 
+export function unpackWatchGeometry(compressed, vertexBytes) {
+  const stride = 12;
+  if (vertexBytes <= 0 || vertexBytes > compressed.byteLength || vertexBytes % stride ||
+      (compressed.byteLength - vertexBytes) % 2) throw new Error("Geometría del reloj incompleta");
+  const packed = new Uint8Array(compressed);
+  const bytes = new Uint8Array(compressed.byteLength);
+  const vertexCount = vertexBytes / stride;
+  for (let field = 0; field < stride; field++) {
+    for (let vertex = 0; vertex < vertexCount; vertex++) {
+      bytes[vertex * stride + field] = packed[field * vertexCount + vertex];
+    }
+  }
+  const indexCount = (bytes.length - vertexBytes) / 2;
+  let index = 0;
+  for (let i = 0; i < indexCount; i++) {
+    index = (index + packed[vertexBytes + i] + 256 * packed[vertexBytes + indexCount + i]) & 0xffff;
+    bytes[vertexBytes + 2 * i] = index & 255;
+    bytes[vertexBytes + 2 * i + 1] = index >>> 8;
+  }
+  return bytes.buffer;
+}
+
 export function buildPocketRenderer(gl, data, { vertexBytes, pieces }) {
   const canvas = gl.canvas;
   const program = gl.createProgram();
   const derivatives = gl.getExtension("OES_standard_derivatives") ? "#extension GL_OES_standard_derivatives : enable\n#define FILTER_GROOVES\n" : "";
-  gl.attachShader(program, compile(gl, gl.VERTEX_SHADER, vertexShader));
-  gl.attachShader(program, compile(gl, gl.FRAGMENT_SHADER, derivatives + fragmentShader));
+  const vertex = compile(gl, gl.VERTEX_SHADER, vertexShader);
+  const fragment = compile(gl, gl.FRAGMENT_SHADER, derivatives + fragmentShader);
+  gl.attachShader(program, vertex);
+  gl.attachShader(program, fragment);
   gl.linkProgram(program);
+  gl.deleteShader(vertex);
+  gl.deleteShader(fragment);
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
   gl.useProgram(program);
   const attrs = ["position", "normal", "metal"].map(name => gl.getAttribLocation(program, name));
@@ -358,7 +384,7 @@ export function buildPocketRenderer(gl, data, { vertexBytes, pieces }) {
     gl.drawElements(gl.TRIANGLES, piece.count, gl.UNSIGNED_SHORT, piece.index * 2);
   }
 
-  return (progress, date, { moving = false, peel = 0, travel = 0, light = 0, readability = 0 } = {}) => {
+  function render(progress, date, { moving = false, peel = 0, travel = 0, light = 0, readability = 0 } = {}) {
     const { clientWidth, clientHeight } = canvas;
     if (!clientWidth || !clientHeight) return;
     const density = devicePixelRatio || 1;
@@ -460,7 +486,13 @@ export function buildPocketRenderer(gl, data, { vertexBytes, pieces }) {
     gl.disable(gl.CULL_FACE);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
+  }
+  render.dispose = () => {
+    gl.deleteBuffer(vertices);
+    gl.deleteBuffer(indices);
+    gl.deleteProgram(program);
   };
+  return render;
 }
 
 export function mountPocketWatch() {
@@ -493,7 +525,8 @@ export function mountPocketWatch() {
   const states = ["Despiece del reloj", "Tren de engranajes", "Cierre de la caja", ""];
   const assemblyEnd = .83;
   let queued = 0, moving = false, settledTimer, compactPose = 1;
-  let draw, tried = false, lastFrame = "", lastScene = "", headerHeight = 0, lastTrack;
+  let gl, fullDraw, dialDraw, lastFrame = "", lastScene = "", headerHeight = 0, lastTrack;
+  const requested = new Set();
   let displayDistance, lastUpdate = 0, playbackFrame = 0;
   const openingHash = ["", "#inicio", "#reloj-de-bolsillo"].includes(location.hash);
   let autoplayPending = openingHash && !motion.matches && !new URLSearchParams(location.search).has("proyecto");
@@ -620,7 +653,9 @@ export function mountPocketWatch() {
     const cue = state === 0 ? "Bajá para armarlo" : "Seguí bajando";
     if (advance.firstElementChild.textContent !== cue) advance.firstElementChild.textContent = cue;
     if (pastCover && digital) return;
-    load();
+    if (!fullDraw) load(pastCover);
+    const draw = fullDraw ?? (pastCover ? dialDraw : undefined);
+    if (canvas.hidden === Boolean(draw)) canvas.hidden = !draw;
     const pose = pastCover ? 1 : progress;
     const readability = pastCover ? 1 : ease(range(travel, .52, 1));
     const sweeping = (moving || playbackFrame !== 0) && !pastCover;
@@ -647,32 +682,42 @@ export function mountPocketWatch() {
     if (!queued) queued = requestAnimationFrame(update);
   }
 
-  async function load() {
-    if (tried) return;
-    tried = true;
+  async function load(dialOnly) {
+    const asset = dialOnly ? "bolsillo-esfera" : "bolsillo";
+    if (requested.has(asset)) return;
+    requested.add(asset);
     try {
-      const gl = canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false });
+      gl ??= canvas.getContext("webgl", { alpha: true, antialias: true, premultipliedAlpha: false });
       if (!gl || !("DecompressionStream" in window)) return;
-      const [json, mesh] = await Promise.all([fetch("./media/bolsillo.json"), fetch("./media/bolsillo.bin.gz")]);
+      const [json, mesh] = await Promise.all([
+        fetch("./media/" + asset + ".json"), fetch("./media/" + asset + "-geometria.bin.gz")
+      ]);
       if (!json.ok || !mesh.ok) return;
-      const [description, data] = await Promise.all([
+      const [description, packed] = await Promise.all([
         json.json(), new Response(mesh.body.pipeThrough(new DecompressionStream("gzip"))).arrayBuffer()
       ]);
-      draw = buildPocketRenderer(gl, data, description);
-      canvas.hidden = false;
-      refresh();
-      canvas.addEventListener("webglcontextlost", () => {
-        draw = null;
-        canvas.hidden = true;
-        refresh();
-      });
+      if (gl.isContextLost() || (dialOnly && fullDraw)) return;
+      const render = buildPocketRenderer(gl, unpackWatchGeometry(packed, description.vertexBytes), description);
+      if (dialOnly) dialDraw = render;
+      else {
+        fullDraw = render;
+        dialDraw?.dispose();
+        dialDraw = undefined;
+      }
+      lastFrame = "";
     } catch (error) {
       console.warn("Se usa la imagen del reloj de bolsillo.", error);
     } finally {
-      visualReady = true;
+      if (!dialOnly) visualReady = true;
       refresh();
     }
   }
+
+  canvas.addEventListener("webglcontextlost", () => {
+    fullDraw = dialDraw = undefined;
+    canvas.hidden = true;
+    refresh();
+  });
 
   function cancelAutoplay() {
     autoplayPending = false;

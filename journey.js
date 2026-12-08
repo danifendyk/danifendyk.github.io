@@ -1,4 +1,3 @@
-import { mountModel } from "./crane.js?v=20261207-23";
 import { mountNetworkOrbit } from "./network-orbit.js?v=20261207-33";
 import { drawSolarPlot, monthAt } from "./solar-plot.js?v=20261207-11";
 import { createScrollGuide, narration } from "./scroll-scenes.js?v=20261207-17";
@@ -450,7 +449,7 @@ function modelScene(project, story, schedule, registerCleanup, guide) {
     if (disposed) return Promise.resolve(null);
     if (!viewerPromise) {
       status.textContent = "Cargando modelo 3D…";
-      viewerPromise = mountModel(figure, {
+      viewerPromise = import("./crane.js?v=20261208-42").then(({ mountModel }) => mountModel(figure, {
         source: url(variant),
         motionSource: variant.motions,
         palette: isCabinet ? cabinetPalette : story.palette,
@@ -460,7 +459,7 @@ function modelScene(project, story, schedule, registerCleanup, guide) {
         articulated: isCabinet,
         markers,
         opening: doorAmount
-      }).then(result => {
+      })).then(result => {
         viewer = result;
         if (viewer && inspected) inspect(inspected);
         viewer?.setDoor(doorAmount);
