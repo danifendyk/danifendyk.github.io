@@ -17,8 +17,9 @@ const assemblyTimeline = [
   [7640, bridgeStop], [8290, bridgeStop],
   [12050, 1]
 ];
-const peelStart = room => room * .93;
-const peelEnd = (room, height) => room + height * .37;
+const peelStart = room => room * .9;
+const peelEnd = (room, height) => room + height * .12;
+const flightStart = (room, height) => room - height * .025;
 const dialId = 44;
 const turningGears = new Set([5, 7, 8, 10, 11, 13, 14, 16, 17, 23, 24, 26, 30, 32, 37, 39, 40, 41, 65, 74, 77, 79, 81, 82, 99]);
 const bridges = new Set([1, 27, 28, 34, 42, 43]);
@@ -253,25 +254,25 @@ function posePart(piece, progress, peel) {
   return remain;
 }
 
-function progressPath(header, dock) {
+function progressPath(header, dock, amount) {
   const y = header.height - .5;
   const start = `M0 ${y}`;
   const end = `H${header.width}`;
-  if (!dock?.width) return start + end;
+  if (!dock?.width || amount < .001) return start + end;
 
   const cx = dock.left - header.left + dock.width / 2;
   const cy = dock.top - header.top + dock.height / 2;
-  const radius = dock.width / 2 + 2;
-  const bend = 7;
+  const radius = dock.width / 2 + 3;
+  const bend = 8;
   // The two shoulder arcs are tangent to both the straight line and the circle around the dial.
   const rise = y + bend - cy;
   const shoulder = Math.sqrt((radius + bend) ** 2 - rise ** 2);
   const ratio = radius / (radius + bend);
   const contactX = shoulder * ratio;
-  const contactY = cy + rise * ratio;
-  return start + `H${cx - shoulder}A${bend} ${bend} 0 0 1 ${cx - contactX} ${contactY}` +
-    `A${radius} ${radius} 0 ${Number(rise < 0)} 0 ${cx + contactX} ${contactY}` +
-    `A${bend} ${bend} 0 0 1 ${cx + shoulder} ${y}` + end;
+  const contactY = mix(y, cy + rise * ratio, amount);
+  return start + `H${cx - shoulder}A${bend} ${bend * amount} 0 0 1 ${cx - contactX} ${contactY}` +
+    `A${radius} ${radius * amount} 0 ${Number(rise < 0)} 0 ${cx + contactX} ${contactY}` +
+    `A${bend} ${bend * amount} 0 0 1 ${cx + shoulder} ${y}` + end;
 }
 
 function compile(gl, type, source) {
@@ -534,7 +535,7 @@ export function mountPocketWatch() {
 
   scene.dataset.interactive = "";
 
-  function placeModel(pastCover, travel, stageTop) {
+  function placeModel(pastCover, travel, stageTop, peel) {
     const destination = compact.matches ? navTime : dock;
     const flying = !pastCover && travel > 0;
     const host = flying ? flight : pastCover && !compact.matches ? destination : frame;
@@ -550,15 +551,18 @@ export function mountPocketWatch() {
     const y = source.top + source.height / 2 + Math.max(0, headerHeight - stageTop);
     const endX = target.left + target.width / 2;
     const endY = target.top + target.height / 2;
-    const curve = Math.sin(travel * Math.PI);
     const height = Math.min(source.width, source.height);
+    // A square canvas fits the detached circular dial and keeps its diameter during docking.
+    const widthInFlight = peel === 1 ? height : source.width;
+    const heightInFlight = peel === 1 ? height : source.height;
     const targetSize = destination === navTime ? target.width : target.height;
-    const scale = mix(1, targetSize / height, travel);
-    const nextX = mix(x, endX, travel) + curve * Math.min(36, (endX - x) * .13);
-    const nextY = mix(y, endY, travel) - curve * Math.min(44, y * .10);
-    visual.style.width = source.width + "px";
-    visual.style.height = source.height + "px";
-    visual.style.transform = `translate3d(${nextX - source.width / 2}px, ${nextY - source.height / 2}px, 0) rotate(${-7 * curve}deg) scale(${scale})`;
+    const scale = mix(1, targetSize / height, ease(range(travel, 0, .96)));
+    const nextX = mix(x, endX, travel * (2 - travel));
+    const nextY = mix(y, endY, travel ** 1.38);
+    visual.style.width = widthInFlight + "px";
+    visual.style.height = heightInFlight + "px";
+    visual.style.transform = `translate3d(${nextX - widthInFlight / 2}px, ${nextY - heightInFlight / 2}px, 0) scale(${scale})`;
+    visual.style.setProperty("--flight-shadow", ease(range(travel, .66, 1)));
     visual.style.opacity = destination === navTime ? 1 - ease(range(travel, .64, .96)) : 1;
   }
 
@@ -616,7 +620,7 @@ export function mountPocketWatch() {
       : distance >= flightEnd);
     // The stage releases as Projects enters the viewport, while the dial keeps flying to the header.
     const peel = pastCover ? 1 : motion.matches ? 0 : ease(range(distance, peelStart(room), peelEnd(room, stageBounds.height)));
-    const travel = motion.matches ? 0 : ease(range(distance, room * .98, flightEnd));
+    const travel = motion.matches ? 0 : ease(range(distance, flightStart(room, stageBounds.height), flightEnd));
     const light = motion.matches ? 0 : .64 * pulse(progress, .37, .07) + .48 * pulse(progress, .67, .054) +
       .91 * pulse(progress, .958, .037) + .36 * pulse(peel, .35, .20) * ease(peel * 5);
     const digital = compact.matches;
@@ -633,9 +637,9 @@ export function mountPocketWatch() {
     const headerTime = digital ? local.slice(0, 5) : local;
     if (navTime.textContent !== headerTime) navTime.textContent = headerTime;
     navTime.dateTime = local;
-    placeModel(pastCover, travel, stageBounds.top);
-    const path = progressPath(header.getBoundingClientRect(),
-      !digital && (pastCover || travel > .88) ? dock.getBoundingClientRect() : null);
+    placeModel(pastCover, travel, stageBounds.top, peel);
+    const contour = digital ? 0 : pastCover ? 1 : ease(range(travel, .76, .99));
+    const path = progressPath(header.getBoundingClientRect(), contour ? dock.getBoundingClientRect() : null, contour);
     if (path !== lastTrack) {
       track.setAttribute("d", path);
       lastTrack = path;

@@ -228,8 +228,11 @@
 }
 .pocket-time time { font-size: clamp(1.5rem, 3.3vw, 3.4rem); letter-spacing: -.055em; }
 .pocket-flight { position: fixed; inset: 0; z-index: 4; overflow: clip; pointer-events: none; }
-.pocket-flight .pocket-visual { transform-origin: center; }
-.nav-inner { --nav-watch-size: clamp(5.05rem, 8vw, 6rem); }
+.pocket-flight .pocket-visual {
+  transform-origin: center;
+  filter: drop-shadow(0 4px 7px rgb(17 21 39 / calc(.27 * var(--flight-shadow, 0))));
+}
+.nav-inner { --nav-watch-size: clamp(5.25rem, 8.6vw, 6.55rem); }
 .nav-inner .nav-controls { align-items: center; }
 .pocket-nav-time, .pocket-nav-frame { display: none; }
 .pocket-nav-time:not([hidden]) { display: block; }
@@ -250,7 +253,7 @@
   }
 }
 @media (max-width: 760px) {
-  .nav-inner { --nav-watch-size: 4.125rem; }
+  .nav-inner { --nav-watch-size: 4.625rem; }
   .pocket-story[data-interactive] { min-height: 272svh; }
   .pocket-stage {
     --edge: clamp(1rem, 4.5vw, 2rem);
