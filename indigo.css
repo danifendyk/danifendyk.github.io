@@ -198,7 +198,7 @@ h1, h2, h3 { letter-spacing: -.04em; line-height: 1.03; }
   font-size: 1.1rem;
   line-height: 1.65;
 }
-.chapter-copy :is(.chapter-intro, .chapter-role) { max-width: 59ch; }
+.chapter-copy .chapter-intro, .chapter-details .chapter-role { max-width: 59ch; }
 .chapter-role { border-color: var(--accent); }
 .chapter-ficha, .scene-options button {
   color: var(--ink); background: var(--surface); border-color: var(--rule);
@@ -208,6 +208,14 @@ h1, h2, h3 { letter-spacing: -.04em; line-height: 1.03; }
 .chapter-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .7rem; }
 .chapter-actions .chapter-link { margin: 0; display: inline-flex; min-height: 2.75rem; align-items: center; }
 .chapter-ficha { display: inline-flex; align-items: center; text-decoration: none; }
+.chapter-with-visual {
+  grid-template-areas: "intro scene" "details scene";
+  grid-template-rows: minmax(min-content, 1fr) minmax(min-content, 1fr);
+  row-gap: .15rem;
+}
+.chapter-with-visual .chapter-copy { grid-area: intro; align-self: end; }
+.chapter-with-visual .chapter-details { grid-area: details; align-self: start; min-width: 0; }
+.chapter-with-visual .chapter-visual { grid-area: scene; }
 @media (max-width: 480px) {
   .journey-head { gap: .6rem; }
   .chapter-picker select { width: 9.5rem; }
@@ -358,6 +366,27 @@ h1, h2, h3 { letter-spacing: -.04em; line-height: 1.03; }
 @media (max-width: 760px) {
   .wrap, .case-shell { width: calc(100% - 2rem); }
   .nav-inner { grid-template-columns: 1fr auto; }
+  .journey-section {
+    --journey-edge: clamp(1rem, 4.5vw, 2rem);
+  }
+  .journey-section .journey-wrap { width: calc(100% - 2 * var(--journey-edge)); }
+  .journey-head { display: grid; grid-template-columns: minmax(0, 1fr); gap: .8rem; }
+  .journey-head h2 { font-size: clamp(2.85rem, 11vw, 4.5rem); }
+  .chapter-picker select { width: min(100%, 27rem); min-height: 3rem; padding-inline: .85rem; font-size: 1rem; }
+  .chapter {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    min-height: 0;
+    padding-block: clamp(2.35rem, 8vw, 3.6rem);
+  }
+  .chapter-with-visual { grid-template-areas: "intro" "scene" "details"; grid-template-rows: auto; }
+  .chapter .chapter-label { margin-bottom: .65rem; }
+  .chapter h3 { font-size: clamp(2.45rem, 9vw, 3.65rem); text-wrap: balance; }
+  .chapter-intro { margin-block: .8rem 1.15rem; }
+  .chapter-details { padding-top: 1.35rem; }
+  .chapter-role { margin-bottom: .85rem; }
+  .chapter-actions { gap: .35rem .65rem; }
+  .chapter-actions .chapter-ficha { padding-inline: .9rem; }
   .brand > span:last-child { display: inline; }
   .primary-nav {
     display: none; padding: .5rem 1rem .8rem; color: var(--ink);

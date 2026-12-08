@@ -110,6 +110,7 @@
 }
 .integrated-model .scene-options { margin-bottom: .15rem; }
 .integrated-model figcaption { color: var(--muted); }
+.model-expand { display: none; }
 .has-integrated-model {
   background: radial-gradient(ellipse at 70% 10%, color-mix(in srgb, var(--accent) 9%, transparent), transparent 43%);
 }
@@ -721,13 +722,72 @@
 }
 
 @media (max-width: 760px) {
-  .integrated-model .model-stage { aspect-ratio: 1.24; }
-  .integrated-model .model-actions { justify-content: center; }
-  .integrated-model .model-hint { display: none; }
-  .guided-panel .scene-options button {
-    padding-inline: .55rem;
-  }
+  .integrated-model .model-stage { aspect-ratio: 1.12; }
+  .integrated-model .model-stage.has-close-view { aspect-ratio: 1.24; }
+  .network-scene .network-stage { aspect-ratio: 1.18; }
+  .integrated-model .model-actions { gap: .25rem .55rem; }
+  .integrated-model .model-hint { font-size: .7rem; }
+  .integrated-model .model-tools { margin-inline-start: auto; gap: .1rem; }
+  .integrated-model .model-tools button { background: var(--surface); border-color: var(--rule); }
+  .model-expand { display: inline-flex; margin-block: .6rem .2rem; cursor: pointer; }
+  .guided-chapter { display: block; }
+  .guided-header { padding-bottom: .85rem; }
+  .guided-body { gap: .95rem; }
+  .guided-choices button { flex: 1 1 auto; }
+  .guided-panel .scene-options button { padding-inline: .55rem; }
+  .solar-plot .solar-curve { height: clamp(12rem, 52vw, 16rem); }
+  .satellite-index-pair { gap: 1.15rem; }
+  .satellite-index-ticks { font-size: .72rem; }
 }
+
+@media (max-width: 500px) {
+  .satellite-index-pair { grid-template-columns: minmax(0, 1fr); }
+  .satellite-index-plot { width: min(100%, 18rem); justify-self: center; }
+  .satellite-index-plot h4 { font-size: 1.12rem; }
+  .satellite-report .drawing-stage[data-custom-view] { max-height: none; }
+}
+
+html:has(.model-dialog[open]) { overflow: hidden; }
+.model-dialog {
+  position: fixed;
+  inset: 0;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: max(1rem, env(safe-area-inset-top)) max(1rem, env(safe-area-inset-right))
+    max(1rem, env(safe-area-inset-bottom)) max(1rem, env(safe-area-inset-left));
+  border: 0;
+  background: var(--soft);
+  color: var(--ink);
+  overscroll-behavior: contain;
+}
+.model-dialog::backdrop { background: var(--paper); }
+.model-dialog-header {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: .65rem;
+  max-width: 36rem;
+  margin: 0 auto .7rem;
+  padding-bottom: .55rem;
+  background: var(--soft);
+  border-bottom: 1px solid var(--rule);
+}
+.model-dialog-header h2 { margin: 0; font-size: clamp(1.28rem, 5.5vw, 1.85rem); }
+.model-dialog > .scene { max-width: 36rem; margin-inline: auto; }
+.model-dialog .scene .model-stage {
+  width: 100%;
+  min-height: min(55svh, 30rem);
+  max-height: none;
+}
+.model-dialog .model-stage > canvas { touch-action: none; }
+.model-dialog .model-expand { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .parador-layer { transition: none; }

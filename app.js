@@ -1,6 +1,6 @@
 import { projects } from "./projects.js?v=20261207-31";
 import { caseData, standards, toolkit } from "./cases.js?v=20261207-31";
-import { projectVisual, renderJourney } from "./journey.js?v=20261208-42";
+import { projectVisual, renderJourney } from "./journey.js?v=20261208-43";
 import { mountPocketWatch } from "./pocket-watch.js?v=20261208-42";
 
 const journey = document.querySelector(".chapters");

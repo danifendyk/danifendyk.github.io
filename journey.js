@@ -148,6 +148,44 @@ function button(label, className) {
   return item;
 }
 
+function mobileModelPreview(figure, title, registerCleanup) {
+  if (!window.HTMLDialogElement?.prototype.showModal) return;
+  const open = button("Ampliar modelo", "chapter-ficha model-expand");
+  const dialog = make("dialog", "model-dialog");
+  dialog.setAttribute("aria-label", title);
+  const header = make("header", "model-dialog-header");
+  const close = button("Cerrar", "chapter-ficha");
+  close.autofocus = true;
+  header.append(make("h2", null, title), close);
+  dialog.append(header);
+  const placeholder = make("div");
+
+  function restore() {
+    if (!placeholder.isConnected) {
+      dialog.remove();
+      return;
+    }
+    placeholder.replaceWith(figure);
+    dialog.remove();
+    open.focus({ preventScroll: true });
+  }
+
+  open.addEventListener("click", () => {
+    placeholder.style.height = figure.getBoundingClientRect().height + "px";
+    figure.replaceWith(placeholder);
+    dialog.append(figure);
+    document.body.append(dialog);
+    dialog.showModal();
+  });
+  close.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("close", restore);
+  registerCleanup?.(() => {
+    if (dialog.open) dialog.close();
+    restore();
+  });
+  figure.append(open);
+}
+
 function switchOptions(options, callback, label) {
   const controls = make("div", "scene-options");
   controls.setAttribute("role", "group");
@@ -562,6 +600,7 @@ function modelScene(project, story, schedule, registerCleanup, guide) {
   figure.append(modelStage, actions);
   if (controls) figure.append(controls);
   figure.append(status, note);
+  mobileModelPreview(figure, project.title, registerCleanup);
   schedule(modelStage, ensureViewer);
   if (guide && isCabinet) {
     toolBar.addEventListener("click", () => guide.pause());
@@ -601,6 +640,7 @@ function networkFigure(project, registerCleanup) {
   canvas.setAttribute("aria-label", "Vista nocturna de la red eléctrica. Arrastrá o usá las flechas para girarla. Con la barra espaciadora podés iniciar o detener el giro.");
   stage.append(pic(project.image, project.alt), canvas);
   figure.append(stage);
+  mobileModelPreview(figure, project.title, registerCleanup);
   const cleanup = mountNetworkOrbit(figure);
   registerCleanup?.(cleanup);
   return figure;
@@ -939,10 +979,11 @@ export function renderJourney(projects, { compare }) {
       return link;
     };
     copy.append(make("p", "chapter-label", "PROYECTO · " + (story.label ?? story.nav)), heading, intro);
+    const details = make("div", "chapter-details");
     if (!directions) {
       const role = make("div", "chapter-role");
       role.append(make("h4", null, "Mi aporte"), make("p", null, story.work ?? project.role));
-      copy.append(role);
+      details.append(role);
     }
     const actions = make("div", "chapter-actions");
     actions.append(caseLink(project, story.related ? "Ver análisis de tensiones" : "Ver ficha"));
@@ -954,8 +995,8 @@ export function renderJourney(projects, { compare }) {
       link.rel = "noopener";
       actions.append(link);
     }
-    copy.append(actions);
     if (directions) {
+      copy.append(actions);
       article.classList.add("guided-chapter");
       article.dataset.side = directions.side;
       copy.classList.add("guided-header");
@@ -1007,7 +1048,9 @@ export function renderJourney(projects, { compare }) {
     } else {
       const presentation = make("div", "chapter-visual");
       presentation.append(projectVisual(project, { compare, schedule }));
-      article.append(copy, presentation);
+      details.append(actions);
+      article.classList.add("chapter-with-visual");
+      article.append(copy, presentation, details);
       const side = chapters.length % 2 ? "left" : "right";
       copy.dataset.revealSide = side === "left" ? "right" : "left";
       presentation.dataset.revealSide = side;
