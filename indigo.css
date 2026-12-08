@@ -171,6 +171,35 @@ h1, h2, h3 { letter-spacing: -.04em; line-height: 1.03; }
 .journey-section { background: var(--soft); border-block: 1px solid var(--rule); padding-block: clamp(1.85rem, 4.1vw, 4.2rem) clamp(3.25rem, 6vw, 6rem); }
 .journey-section .journey-wrap { width: calc(100% - 2 * clamp(1rem, 2.8vw, 3.5rem)); }
 .journey-head h2 { margin: 0; font-size: clamp(2.25rem, 5.2vw, 4.5rem); }
+.journey-featured {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .45rem 1rem;
+  margin-bottom: clamp(1.25rem, 3vw, 2.5rem);
+}
+.journey-featured h3 { margin: 0; font: 650 1.05rem/1.25 var(--display); }
+.journey-featured ul {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .4rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.journey-featured a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+  padding: .4rem .7rem;
+  border: 1px solid var(--rule);
+  border-radius: .48rem;
+  background: var(--surface);
+  color: var(--link);
+  font-weight: 650;
+  text-underline-offset: .22em;
+}
+.journey-featured a:hover { border-color: var(--accent); }
 .journey-upcoming {
   margin: clamp(2rem, 4.5vw, 4rem) 0 0;
   color: var(--link);

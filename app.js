@@ -1,6 +1,6 @@
 import { projects } from "./projects.js?v=20261207-31";
 import { caseData, standards, toolkit } from "./cases.js?v=20261207-31";
-import { projectVisual, renderJourney } from "./journey.js?v=20261208-43";
+import { journeyOrder, projectVisual, renderJourney } from "./journey.js?v=20261208-44";
 import { mountPocketWatch } from "./pocket-watch.js?v=20261208-42";
 
 const journey = document.querySelector(".chapters");
@@ -181,9 +181,10 @@ function caseStory(item, meta) {
 function caseNavigation(item) {
   const nav = element("nav", "case-nav");
   nav.setAttribute("aria-label", "Más proyectos");
-  const index = projects.indexOf(item);
-  const previous = projects.at(index-1);
-  const next = projects[(index+1)%projects.length];
+  const parentId = item.id === "fea" ? "puente-grua" : item.id;
+  const index = journeyOrder.indexOf(parentId);
+  const previous = byId.get(parentId === item.id ? journeyOrder.at(index - 1) : parentId);
+  const next = byId.get(journeyOrder[(index + 1) % journeyOrder.length]);
   for (const [label, project] of [["Proyecto anterior", previous], ["Proyecto siguiente", next]]) {
     const link = anchor(null, caseURL(project.id), "case-next");
     link.append(element("span", "technical", label), element("strong", null, project.title));

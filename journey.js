@@ -18,27 +18,43 @@ const reducerPalette = [
 
 const stories = [
   {
-    id: "tablero-aea", nav: "Tablero AEA", type: "cabinet",
-    heading: "Del cálculo al tablero",
-    intro: "Desarrollé una herramienta para predimensionar tableros según criterios AEA. La vista DIN reúne las protecciones elegidas y permite revisar cómo se organizan antes de pasar al plano."
-  },
-  {
-    id: "fea", nav: "Puente grúa y FEA", type: "comparison", related: "puente-grua",
+    id: "fea", nav: "Puente grúa de 30 t", type: "comparison", related: "puente-grua", featured: true,
     heading: "Del bastidor al mapa de tensiones",
     intro: "En el puente grúa de 30 t trabajé en el modelo del carro transversal y en seguir el recorrido de las cargas hasta sus apoyos. El mapa permite ubicar dónde aparecen las concentraciones de tensión."
   },
   {
-    id: "solar", nav: "Energía solar", type: "solar",
-    heading: "Un año de producción solar",
-    intro: "Modelé una instalación fotovoltaica en PVsyst para estimar la producción a lo largo del año. Los gráficos del informe permiten comparar los meses y ver cuánto influyen las pérdidas en el rendimiento."
+    id: "cinta", nav: "Cinta transportadora", type: "model", featured: true,
+    heading: "Una estructura para mover material",
+    intro: "En la cinta transportadora trabajé en la cadena cinemática, el tambor y la estructura portante. El conjunto ayuda a ubicar los tramos y apoyos que entran en el cálculo.",
+    work: "Usé criterios ASME para ejes, ASTM A36 y A53 para materiales, AWS para soldaduras y DIN 22101 como referencia del diseño de la cinta.",
+    palette: conveyorPalette,
+    variants: [
+      {
+        label: "Estación motriz", file: "cinta-ensamble", poster: "modelo-cinta-motriz",
+        pose: {
+          yaw: 1.08, pitch: .54,
+          focus: { point: [.455, -.006, .026], anchor: [.28, .41], scale: 10 }
+        },
+        caption: "Detalle de la transmisión y la plataforma de la estación motriz."
+      },
+      {
+        label: "Cinta completa", file: "cinta-ensamble", poster: "modelo-cinta-ensamble",
+        pose: { yaw: 1.06, pitch: .54 },
+        caption: "El ensamble reúne las estaciones motriz y de retorno, los rodillos y la estructura de apoyo."
+      },
+      {
+        label: "Estación tensora", file: "estacion-tensora", poster: "modelo-cinta",
+        pose: { yaw: .9, pitch: .52 },
+        caption: "Detalle del tambor y del bastidor de la estación tensora."
+      }
+    ]
   },
   {
-    id: "redes", nav: "Proyecto de Redes", label: "Redes de distribución", type: "network",
-    heading: "Diseñar y verificar una red de distribución",
-    intro: "Trabajé en un proyecto académico de media y baja tensión. El trazado, los conductores y las protecciones se revisaron junto con la verificación mecánica de tramos y apoyos.",
-    work: "Preparé memorias y esquemas, simulé cortocircuitos en ETAP y trabajé con CLiMT en las verificaciones de la línea."
+    id: "riego", nav: "Riego automático", type: "plate", featured: true,
+    heading: "Una bomba que responde al suelo",
+    intro: "Diseñé la lógica de un sistema de riego con PLC. La bomba responde a la humedad medida y el circuito permite comprobar qué pasa cuando falta agua.",
+    work: "Preparé los planos de mando y potencia y el simulador donde se pueden probar las condiciones de arranque y corte."
   },
-  { id: "montaje", nav: "Montaje de tableros", type: "drawing", heading: "Del multifilar al montaje" },
   {
     id: "intercambiador", nav: "Intercambiador", type: "model",
     heading: "Del balance térmico al ensamble",
@@ -67,33 +83,6 @@ const stories = [
     ]
   },
   {
-    id: "cinta", nav: "Cinta transportadora", type: "model",
-    heading: "Una estructura para mover material",
-    intro: "En la cinta transportadora trabajé en la cadena cinemática, el tambor y la estructura portante. El conjunto ayuda a ubicar los tramos y apoyos que entran en el cálculo.",
-    work: "Usé criterios ASME para ejes, ASTM A36 y A53 para materiales, AWS para soldaduras y DIN 22101 como referencia del diseño de la cinta.",
-    palette: conveyorPalette,
-    variants: [
-      {
-        label: "Estación motriz", file: "cinta-ensamble", poster: "modelo-cinta-motriz",
-        pose: {
-          yaw: 1.08, pitch: .54,
-          focus: { point: [.455, -.006, .026], anchor: [.28, .41], scale: 10 }
-        },
-        caption: "Detalle de la transmisión y la plataforma de la estación motriz."
-      },
-      {
-        label: "Cinta completa", file: "cinta-ensamble", poster: "modelo-cinta-ensamble",
-        pose: { yaw: 1.06, pitch: .54 },
-        caption: "El ensamble reúne las estaciones motriz y de retorno, los rodillos y la estructura de apoyo."
-      },
-      {
-        label: "Estación tensora", file: "estacion-tensora", poster: "modelo-cinta",
-        pose: { yaw: .9, pitch: .52 },
-        caption: "Detalle del tambor y del bastidor de la estación tensora."
-      }
-    ]
-  },
-  {
     id: "mecanismos", nav: "Caja reductora", type: "model",
     heading: "Por dentro de la reductora",
     palette: reducerPalette,
@@ -105,26 +94,39 @@ const stories = [
     ],
     caption: "El piñón de 20 dientes engrana con la rueda de 40. Cuatro rodamientos sostienen los dos ejes."
   },
-  {
-    id: "arquitectura", nav: "Parador cerrado", type: "parador",
-    heading: "Del exterior a la estructura",
-    intro: "Reconstruí en 3D un parador de dos niveles a partir de sus planos. El recorrido abre el edificio por capas para mostrar cómo se organizan los espacios y la estructura."
-  },
-  {
-    id: "riego", nav: "Automatización", type: "plate",
-    heading: "Una bomba que responde al suelo",
-    intro: "Diseñé la lógica de un sistema de riego con PLC. La bomba responde a la humedad medida y el circuito permite comprobar qué pasa cuando falta agua.",
-    work: "Preparé los planos de mando y potencia y el simulador donde se pueden probar las condiciones de arranque y corte."
-  },
   { id: "iso", nav: "Ajustes ISO 286", type: "fit", heading: "Entender el ajuste entre eje y agujero" },
+  {
+    id: "tablero-aea", nav: "Tablero AEA", type: "cabinet",
+    heading: "Del cálculo al tablero",
+    intro: "Desarrollé una herramienta para predimensionar tableros según criterios AEA. La vista DIN reúne las protecciones elegidas y permite revisar cómo se organizan antes de pasar al plano."
+  },
+  { id: "montaje", nav: "Montaje de tableros", type: "drawing", heading: "Del multifilar al montaje" },
+  {
+    id: "redes", nav: "Proyecto de Redes", label: "Redes de distribución", type: "network",
+    heading: "Diseñar y verificar una red de distribución",
+    intro: "Trabajé en un proyecto académico de media y baja tensión. El trazado, los conductores y las protecciones se revisaron junto con la verificación mecánica de tramos y apoyos.",
+    work: "Preparé memorias y esquemas, simulé cortocircuitos en ETAP y trabajé con CLiMT en las verificaciones de la línea."
+  },
+  {
+    id: "solar", nav: "Energía solar", type: "solar",
+    heading: "Un año de producción solar",
+    intro: "Modelé una instalación fotovoltaica en PVsyst para estimar la producción a lo largo del año. Los gráficos del informe permiten comparar los meses y ver cuánto influyen las pérdidas en el rendimiento."
+  },
   {
     id: "erp", nav: "Gestión operativa", type: "management",
     heading: "Digitalizar el trabajo de planta",
     intro: "Desarrollé una herramienta web para registrar asistencias, cargas de combustible y partes de trabajo junto con la producción, el inventario y el mantenimiento.",
     work: "Diseñé un tablero administrativo y una vista móvil orientada a las tareas del personal operativo."
   },
+  {
+    id: "arquitectura", nav: "Parador cerrado", type: "parador",
+    heading: "Del exterior a la estructura",
+    intro: "Reconstruí en 3D un parador de dos niveles a partir de sus planos. El recorrido abre el edificio por capas para mostrar cómo se organizan los espacios y la estructura."
+  },
   { id: "satelite", nav: "Análisis satelital", type: "satellite", heading: "Seguir el vigor del maíz por satélite" }
 ];
+
+export const journeyOrder = stories.map(story => story.related ?? story.id);
 
 function make(tag, className, text) {
   const item = document.createElement(tag);
@@ -935,6 +937,8 @@ export function projectVisual(project, { compare, schedule, registerCleanup, gui
 
 export function renderJourney(projects, { compare }) {
   const host = document.querySelector(".chapters");
+  const featured = document.querySelector(".journey-featured");
+  const featuredList = featured.querySelector("ul");
   const picker = document.querySelector("#chapter-picker");
   const reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
   const eligible = window.matchMedia("(min-width: 961px) and (min-height: 620px) and (prefers-reduced-motion: no-preference)");
@@ -1058,9 +1062,17 @@ export function renderJourney(projects, { compare }) {
     const option = make("option", null, story.nav);
     option.value = article.id;
     picker.append(option);
+    if (story.featured) {
+      const link = make("a", null, story.nav);
+      link.href = "#" + article.id;
+      const item = make("li");
+      item.append(link);
+      featuredList.append(item);
+    }
     chapters.push(article);
   }
   host.append(...chapters);
+  featured.hidden = false;
   picker.parentElement.hidden = false;
   picker.addEventListener("change", () => {
     if (picker.value) location.hash = picker.value;
